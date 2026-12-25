@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:story_editor/src/core/controllers/story_editor_controller.dart';
+import 'package:storia_sdk/src/core/controllers/story_editor_controller.dart';
 import 'editor_command.dart';
 import '../events/event_bus.dart';
 

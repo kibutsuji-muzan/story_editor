@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:story_editor/story_editor.dart';
+import 'package:storia_sdk/storia_sdk.dart';
 import 'services/device_camera_service.dart';
 import 'services/geolocator_location_fetcher.dart';
 import 'services/image_picker_gallery_service.dart';

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:story_editor/src/features/text/text_editor_sheet.dart';
+import 'package:storia_sdk/src/features/text/text_editor_sheet.dart';
 
 import '../../core/controllers/story_editor_controller.dart';
 import '../../core/models/editor_layer.dart';

@@ -1,8 +1,8 @@
 <div align="center">
 
-![Story Editor SDK banner](.github/assets/banner.png)
+![Storia SDK banner](.github/assets/banner.png)
 
-# Story Editor
+# Storia SDK
 
 Composable story capture, editing, timeline, and interactive playback for Flutter.
 
@@ -34,9 +34,9 @@ Add the package from Git in your `pubspec.yaml` (`publish_to: none` while in `0.
 
 ```yaml
 dependencies:
-  story_editor:
+  storia_sdk:
     git:
-      url: https://github.com/kibutsuji-muzan/story_editor.git
+      url: https://github.com/kibutsuji-muzan/storia_sdk.git
       ref: main
 ```
 
@@ -53,7 +53,7 @@ flutter pub get
 
 ```dart
 import 'package:flutter/material.dart';
-import 'package:story_editor/story_editor.dart';
+import 'package:storia_sdk/storia_sdk.dart';
 
 class EditorPage extends StatefulWidget {
   const EditorPage({super.key});
@@ -119,7 +119,7 @@ Extend `EditorPlugin` with `InteractiveStoryPluginMixin` and `PluginMetadataMixi
 ```dart
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:story_editor/story_editor.dart';
+import 'package:storia_sdk/storia_sdk.dart';
 
 class BadgePlugin extends EditorPlugin
     with InteractiveStoryPluginMixin, PluginMetadataMixin {

@@ -1,5 +1,5 @@
 import 'package:flutter/widgets.dart';
-import 'package:story_editor/src/core/models/media_source.dart';
+import 'package:storia_sdk/src/core/models/media_source.dart';
 import '../models/editor_layer.dart';
 import '../models/editor_state.dart';
 import '../models/config.dart';

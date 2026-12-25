@@ -1,6 +1,6 @@
-import 'package:story_editor/src/core/controllers/story_editor_controller.dart';
-import 'package:story_editor/src/core/models/editor_layer.dart';
-import 'package:story_editor/src/core/models/media_source.dart';
+import 'package:storia_sdk/src/core/controllers/story_editor_controller.dart';
+import 'package:storia_sdk/src/core/models/editor_layer.dart';
+import 'package:storia_sdk/src/core/models/media_source.dart';
 
 /// Abstract base class for all undoable and redoable editor commands.
 abstract class EditorCommand {

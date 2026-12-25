@@ -3,8 +3,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:story_editor/extensions/matrix_extension.dart';
-import 'package:story_editor/story_editor.dart';
+import 'package:storia_sdk/extensions/matrix_extension.dart';
+import 'package:storia_sdk/storia_sdk.dart';
 
 void main() {
   test('TransformData initialization', () {

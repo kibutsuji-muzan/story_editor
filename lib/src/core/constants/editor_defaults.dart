@@ -1,4 +1,4 @@
-import 'package:story_editor/src/core/models/config.dart';
+import 'package:storia_sdk/src/core/models/config.dart';
 
 class TextEditorsChoices {
   static List<StoryFont> get fonts => StoryEditorConfig.instance.fonts;

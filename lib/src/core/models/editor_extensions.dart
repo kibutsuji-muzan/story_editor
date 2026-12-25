@@ -42,7 +42,7 @@ abstract interface class StoryExporter {
 }
 
 /// Optional UI builder overrides enabling host apps to replace individual
-/// chrome surfaces without forking `story_editor`.
+/// chrome surfaces without forking `storia_sdk`.
 class StoryEditorBuilders {
   final Widget Function(
     BuildContext context,

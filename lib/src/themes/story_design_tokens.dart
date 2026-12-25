@@ -68,7 +68,7 @@ abstract final class StoryDesignTokens {
   static const double glassBlurSigma = 22;
   static const String uiFont = 'Inter';
   static const String monoFont = 'Inter';
-  static const String fontPackage = 'story_editor';
+  static const String fontPackage = 'storia_sdk';
 
   static String? _hostFontFamily;
 

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:story_editor/story_editor.dart';
-import 'package:story_editor/src/features/sticker/sticker_layer_widget.dart';
+import 'package:storia_sdk/storia_sdk.dart';
+import 'package:storia_sdk/src/features/sticker/sticker_layer_widget.dart';
 
 void main() {
   group('O(1) Indexes & Cached Registries', () {

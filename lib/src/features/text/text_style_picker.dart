@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:story_editor/extensions/context_extensions.dart';
+import 'package:storia_sdk/extensions/context_extensions.dart';
 
 class TextStylePicker extends StatefulWidget {
   final List<String> list;
@@ -55,7 +55,7 @@ class _TextStylePickerState extends State<TextStylePicker> {
                         ? Colors.black
                         : Colors.black87,
                     fontFamily: font,
-                    package: 'story_editor',
+                    package: 'storia_sdk',
                   ),
                 ),
               ),

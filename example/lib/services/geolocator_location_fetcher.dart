@@ -1,5 +1,5 @@
 import 'package:geolocator/geolocator.dart';
-import 'package:story_editor/story_editor.dart';
+import 'package:storia_sdk/storia_sdk.dart';
 
 /// Fetches device GPS coordinates using `geolocator` after requesting location permission.
 Future<({String label, double latitude, double longitude})?> fetchCurrentDeviceLocation() async {

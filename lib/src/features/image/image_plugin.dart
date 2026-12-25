@@ -4,7 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../story_editor.dart';
+import '../../../storia_sdk.dart';
 import '../../features/image/image_layer_widget.dart';
 
 class ImagePlugin extends EditorPlugin {

@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:camera/camera.dart' as cam;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:story_editor/story_editor.dart';
+import 'package:storia_sdk/storia_sdk.dart';
 
 /// Real hardware camera implementation backed by `package:camera` (kept in `example/`).
 class DeviceCameraService implements CameraService {

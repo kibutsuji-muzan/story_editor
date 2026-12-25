@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:story_editor/story_editor.dart';
+import 'package:storia_sdk/storia_sdk.dart';
 
 class FailingTestAddon implements StoryEditorAddon {
   @override

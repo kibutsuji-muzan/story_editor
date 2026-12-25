@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:image_picker/image_picker.dart';
-import 'package:story_editor/story_editor.dart';
+import 'package:storia_sdk/storia_sdk.dart';
 
 /// Real device gallery picker backed by `image_picker` (kept in `example/`).
 class ImagePickerGalleryService implements GalleryService {

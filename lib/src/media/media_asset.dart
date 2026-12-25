@@ -1,6 +1,6 @@
 import 'dart:io';
 import 'dart:typed_data';
-import 'package:story_editor/src/core/models/media_source.dart';
+import 'package:storia_sdk/src/core/models/media_source.dart';
 
 /// Media type classifications.
 enum MediaAssetType {

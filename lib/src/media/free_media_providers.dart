@@ -355,7 +355,7 @@ class AudiusMusicProvider implements MusicProvider {
 
   const AudiusMusicProvider({
     this.apiKey,
-    this.appName = 'story_editor_sdk',
+    this.appName = 'storia_sdk',
     this.baseUrl = 'https://api.audius.co/v1',
     this.fetcher = defaultMediaJsonGet,
   });
@@ -409,7 +409,7 @@ class AudiusMusicProvider implements MusicProvider {
   static MediaPage<MusicTrack> parseResponse(
     Map<String, dynamic> json, {
     String baseUrl = 'https://api.audius.co/v1',
-    String appName = 'story_editor_sdk',
+    String appName = 'storia_sdk',
     int offset = 0,
     int limit = 20,
   }) {

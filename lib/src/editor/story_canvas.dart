@@ -101,7 +101,7 @@ class _StoryCanvasState extends State<StoryCanvas> {
       final isPackageAsset = source.path == 'assets/img.jpg';
       controller = VideoPlayerController.asset(
         source.path,
-        package: isPackageAsset ? 'story_editor' : null,
+        package: isPackageAsset ? 'storia_sdk' : null,
       );
     } else if (source is MemoryMediaSource) {
       try {

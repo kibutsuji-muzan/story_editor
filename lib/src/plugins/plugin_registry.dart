@@ -1,5 +1,5 @@
 import 'package:flutter/widgets.dart';
-import 'package:story_editor/src/features/image/image_plugin.dart';
+import 'package:storia_sdk/src/features/image/image_plugin.dart';
 
 import 'editor_plugin.dart';
 import '../elements/custom_story_plugin.dart';

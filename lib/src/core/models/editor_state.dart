@@ -1,4 +1,4 @@
-import 'package:story_editor/src/core/models/media_source.dart';
+import 'package:storia_sdk/src/core/models/media_source.dart';
 
 import 'editor_layer.dart';
 

@@ -2,9 +2,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:story_editor/src/core/utils/trash_can_metrics.dart';
-import 'package:story_editor/src/editor/story_editor.dart';
-import 'package:story_editor/src/themes/story_design_tokens.dart';
+import 'package:storia_sdk/src/core/utils/trash_can_metrics.dart';
+import 'package:storia_sdk/src/editor/story_editor.dart';
+import 'package:storia_sdk/src/themes/story_design_tokens.dart';
 
 /// Magnetic delete target matching Penpot board `09 · Trash Snap Delete`.
 class TrashCan extends StatelessWidget {

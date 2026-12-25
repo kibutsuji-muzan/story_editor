@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
-import 'package:story_editor/src/core/utils/trash_can_metrics.dart';
+import 'package:storia_sdk/src/core/utils/trash_can_metrics.dart';
 
 /// Pure-logic controller for the trash-can delete interaction.
 ///

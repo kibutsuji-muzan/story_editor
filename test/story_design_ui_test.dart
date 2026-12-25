@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:story_editor/story_editor.dart';
-import 'package:story_editor/src/features/text/text_editor_sheet.dart';
+import 'package:storia_sdk/storia_sdk.dart';
+import 'package:storia_sdk/src/features/text/text_editor_sheet.dart';
 
 void main() {
   test('FilterPipeline applyWithIntensity interpolates matrix cleanly', () {
@@ -532,7 +532,7 @@ void main() {
     StoryEditorConfig.instance = const StoryEditorConfig();
     await tester.pumpWidget(MaterialApp(home: StoryEditor(controller: controller)));
     expect(StoryDesignTokens.resolvedFontFamily, 'Inter');
-    expect(StoryDesignTokens.resolvedFontPackage, 'story_editor');
+    expect(StoryDesignTokens.resolvedFontPackage, 'storia_sdk');
     expect(find.text('Tap canvas for text…'), findsNothing);
 
     // 2. Host app custom ThemeData font -> honors host font without package prefix.

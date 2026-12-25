@@ -17,7 +17,7 @@ class ImageLayerWidget extends StatelessWidget {
       final isPackageAsset = layer.path == 'assets/img.jpg';
       return Image.asset(
         layer.path,
-        package: isPackageAsset ? 'story_editor' : null,
+        package: isPackageAsset ? 'storia_sdk' : null,
         fit: BoxFit.contain,
       );
     }

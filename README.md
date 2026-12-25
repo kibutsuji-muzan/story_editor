@@ -202,4 +202,4 @@ final registry = PluginRegistry.builtIn()..register(const BadgePlugin());
 
 ## License
 
-See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).

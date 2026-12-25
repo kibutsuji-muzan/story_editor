@@ -1,10 +1,30 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:story_editor/src/widgets/trash_can.dart';
-import 'package:story_editor/story_editor.dart';
+import '../addons/addon_manager.dart';
+import '../camera/camera_controller.dart';
+import '../core/controllers/story_editor_controller.dart';
+import '../core/models/config.dart';
+import '../core/models/editor_extensions.dart';
+import '../media/gallery_service.dart';
+import '../media/media_asset.dart';
+import '../media/media_providers.dart';
+import '../plugins/plugin_registry.dart';
+import '../themes/story_design_tokens.dart';
+import '../ui/camera/snapchat_camera_view.dart';
+import '../ui/export/export_settings_sheet.dart';
+import '../ui/preview/story_preview_screen.dart';
+import '../ui/sheets/addons_sheet.dart';
+import '../ui/sheets/assets_browser_sheet.dart';
+import '../ui/sheets/filters_effects_sheet.dart';
+import '../ui/sheets/layers_manager_sheet.dart';
+import '../ui/timeline/video_timeline_screen.dart';
+import '../widgets/hud_primitives.dart';
+import '../widgets/trash_can.dart';
 import '../features/text/text_editor_sheet.dart';
 import '../core/services/dismissable_overlay.dart';
+import 'editor_toolbar.dart';
+import 'story_canvas.dart';
 
 class StoryEditor extends StatefulWidget {
   final StoryEditorController controller;
@@ -15,9 +35,13 @@ class StoryEditor extends StatefulWidget {
   final bool cameraFirst;
   final VoidCallback? onTapText;
   final VoidCallback? onTapStickers;
+  @Deprecated('Unused; supply via plugins or StoryEditorBuilders.')
   final VoidCallback? onTapMusic;
+  @Deprecated('Unused; supply via plugins or StoryEditorBuilders.')
   final VoidCallback? onTapProduct;
+  @Deprecated('Unused; supply via plugins or StoryEditorBuilders.')
   final VoidCallback? onTapYourStory;
+  @Deprecated('Unused; supply via plugins or StoryEditorBuilders.')
   final VoidCallback? onTapCloseFriends;
   final VoidCallback? onTapSend;
   final String yourStoryLabel;
@@ -60,9 +84,28 @@ class _StoryEditorState extends State<StoryEditor> {
   @override
   void initState() {
     super.initState();
+    _applyConfig(widget.config);
     _isCameraMode =
         widget.cameraFirst && widget.controller.state.background == null;
     _cameraController = widget.cameraController ?? CameraController();
+  }
+
+  @override
+  void didUpdateWidget(covariant StoryEditor oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(widget.config, oldWidget.config) && widget.config != null) {
+      _applyConfig(widget.config);
+    }
+  }
+
+  // Applied only on init/update so rebuilds never re-register media providers.
+  void _applyConfig(StoryEditorConfig? config) {
+    if (config == null) return;
+    StoryEditorConfig.instance = config;
+    final keys = config.mediaApiKeys;
+    if (keys != null) {
+      MediaProviderRegistry.instance.configureApiKeys(keys);
+    }
   }
 
   void _onMediaCaptured(MediaAsset asset) {
@@ -70,7 +113,7 @@ class _StoryEditorState extends State<StoryEditor> {
     setState(() => _isCameraMode = false);
   }
 
-  void _openQuickText(BuildContext context) {
+  void _openQuickText(BuildContext context, PluginRegistry activeRegistry) {
     if (widget.onTapText != null) {
       widget.onTapText!();
       return;
@@ -80,7 +123,10 @@ class _StoryEditorState extends State<StoryEditor> {
         opaque: false,
         transitionDuration: StoryDesignTokens.motionStandard,
         pageBuilder: (_, _, _) => StoryEditorOverlay(
-          child: TextEditorSheet(controller: widget.controller),
+          child: TextEditorSheet(
+            controller: widget.controller,
+            pluginRegistry: activeRegistry,
+          ),
         ),
         transitionsBuilder: (_, anim, _, child) => FadeTransition(
           opacity: CurvedAnimation(parent: anim, curve: StoryDesignTokens.curveStandard),
@@ -95,34 +141,79 @@ class _StoryEditorState extends State<StoryEditor> {
     await registry.handleTap(id, context, widget.controller);
   }
 
-  void _openPreview(BuildContext context) {
+  void _openPreview(BuildContext context, StoryEditorConfig config) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => StoryPreviewScreen(
-          controller: widget.controller,
-          activeFilterId: widget.controller.activeFilterId,
-          activeEffectId: widget.controller.activeEffectId,
+        builder: (_) => StoryEditorConfigScope(
+          config: config,
+          child: StoryPreviewScreen(
+            controller: widget.controller,
+            pluginRegistry: widget.pluginRegistry,
+            builders: config.builders,
+            exporter: config.exporter,
+            activeFilterId: widget.controller.activeFilterId,
+            activeEffectId: widget.controller.activeEffectId,
+          ),
         ),
       ),
     );
   }
 
-  void _openTimeline(BuildContext ctx) {
+  void _openExportSheet(BuildContext ctx, StoryEditorConfig config) {
+    Future<void> handleExport(StoryExportOptions opts) async {
+      final exporter = config.exporter;
+      if (exporter != null) {
+        final result = await exporter.exportStory(
+          controller: widget.controller,
+          options: opts,
+          filterId: widget.controller.activeFilterId,
+          effectId: widget.controller.activeEffectId,
+        );
+        if (!ctx.mounted) return;
+        ScaffoldMessenger.of(ctx).showSnackBar(
+          SnackBar(
+            content: Text(
+              result.success
+                  ? 'Exported: ${result.outputPath ?? opts.format}'
+                  : (result.errorMessage ?? 'Export failed'),
+            ),
+          ),
+        );
+        return;
+      }
+      if (opts.exportAsProjectOnly && ctx.mounted) {
+        ScaffoldMessenger.of(ctx).showSnackBar(
+          const SnackBar(content: Text('Project JSON ready to save')),
+        );
+      }
+    }
+
+    final customSheet = config.builders?.exportSheetBuilder;
+    if (customSheet != null) {
+      showModalBottomSheet(
+        context: ctx,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (sheetCtx) => customSheet(sheetCtx, handleExport),
+      );
+      return;
+    }
+    ExportSettingsSheet.show(ctx, onExport: handleExport);
+  }
+
+  void _openTimeline(BuildContext ctx, StoryEditorConfig config) {
     setState(() => _railExpanded = false);
+    final builders = config.builders;
     Navigator.of(ctx).push(
       MaterialPageRoute(
-        builder: (_) => VideoTimelineScreen(
-          controller: widget.controller,
-          onExport: () => ExportSettingsSheet.show(
-            ctx,
-            onExport: (opts) {
-              if (opts.exportAsProjectOnly) {
-                ScaffoldMessenger.of(ctx).showSnackBar(
-                  const SnackBar(content: Text('Project JSON ready to save')),
-                );
-              }
-            },
-          ),
+        builder: (_) => StoryEditorConfigScope(
+          config: config,
+          child: builders?.timelineBuilder?.call(ctx, widget.controller) ??
+              VideoTimelineScreen(
+                controller: widget.controller,
+                pluginRegistry: widget.pluginRegistry,
+                onExport: () => _openExportSheet(ctx, config),
+              ),
         ),
       ),
     );
@@ -135,14 +226,15 @@ class _StoryEditorState extends State<StoryEditor> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.config != null) {
-      StoryEditorConfig.instance = widget.config!;
-    }
     StoryDesignTokens.syncFromContext(context);
     final activeRegistry = widget.pluginRegistry ?? PluginRegistry.instance;
-    final config = StoryEditorConfig.instance;
+    final config = widget.config ?? StoryEditorConfig.of(context);
+    final builders = config.builders;
+    final themeData = StoryThemeData.of(context);
 
-    return DefaultTextStyle.merge(
+    return StoryEditorConfigScope(
+      config: config,
+      child: DefaultTextStyle.merge(
       style: TextStyle(
         fontFamily: StoryDesignTokens.resolvedFontFamily,
         package: StoryDesignTokens.resolvedFontPackage,
@@ -192,17 +284,28 @@ class _StoryEditorState extends State<StoryEditor> {
                           label: 'Text',
                           onTap: () {
                             setState(() => _railExpanded = false);
-                            _openQuickText(context);
+                            _openQuickText(context, activeRegistry);
                           },
                         ),
                       _RailAction(
                         icon: LucideIcons.sticker,
                         label: 'Widgets',
-                        accent: StoryDesignTokens.azureGlow,
+                        accent: themeData.primaryAccentGlow,
                         onTap: () {
                           setState(() => _railExpanded = false);
                           if (widget.onTapStickers != null) {
                             widget.onTapStickers!();
+                          } else if (builders?.widgetsSheetBuilder != null) {
+                            showModalBottomSheet(
+                              context: ctx,
+                              isScrollControlled: true,
+                              backgroundColor: Colors.transparent,
+                              builder: (sheetCtx) =>
+                                  builders!.widgetsSheetBuilder!(
+                                sheetCtx,
+                                widget.controller,
+                              ),
+                            );
                           } else {
                             AssetsBrowserSheet.show(
                               ctx,
@@ -243,20 +346,33 @@ class _StoryEditorState extends State<StoryEditor> {
                         label: 'Layers',
                         onTap: () {
                           setState(() => _railExpanded = false);
-                          LayersManagerSheet.show(ctx, widget.controller);
+                          LayersManagerSheet.show(
+                            ctx,
+                            widget.controller,
+                            pluginRegistry: activeRegistry,
+                          );
                         },
                       ),
                       _RailAction(
                         icon: LucideIcons.film,
                         label: 'Timeline',
-                        onTap: () => _openTimeline(ctx),
+                        onTap: () => _openTimeline(ctx, config),
                       ),
+                      if (AddonManager.instance.allAddons.isNotEmpty)
+                        _RailAction(
+                          icon: LucideIcons.puzzle,
+                          label: 'Addons',
+                          onTap: () {
+                            setState(() => _railExpanded = false);
+                            AddonsSheet.show(ctx, widget.controller);
+                          },
+                        ),
                       _RailAction(
                         icon: LucideIcons.download,
                         label: 'Save',
                         onTap: () {
                           setState(() => _railExpanded = false);
-                          _openPreview(ctx);
+                          _openPreview(ctx, config);
                         },
                       ),
                     ];
@@ -281,7 +397,7 @@ class _StoryEditorState extends State<StoryEditor> {
                                   if (_railExpanded) {
                                     setState(() => _railExpanded = false);
                                   } else {
-                                    _openQuickText(context);
+                                    _openQuickText(context, activeRegistry);
                                   }
                                 },
                               ),
@@ -321,7 +437,7 @@ class _StoryEditorState extends State<StoryEditor> {
                                     duration: StoryDesignTokens.motionMicro,
                                     child: EditorToolbar(
                                       pluginRegistry: activeRegistry,
-                                      onTapText: () => _openQuickText(context),
+                                      onTapText: () => _openQuickText(context, activeRegistry),
                                       onTapClose: () {
                                         if (widget.cameraFirst) {
                                           setState(() => _isCameraMode = true);
@@ -350,12 +466,18 @@ class _StoryEditorState extends State<StoryEditor> {
                                     child: Align(
                                       alignment: Alignment.topRight,
                                       child: SingleChildScrollView(
-                                        child: _VerticalGlassRail(
-                                          primaryActions: railItems,
-                                          extraActions: extraRailItems,
-                                          expanded: _railExpanded,
-                                          onToggle: _toggleRail,
-                                        ),
+                                        child: builders?.railBuilder?.call(
+                                              ctx,
+                                              widget.controller,
+                                              _toggleRail,
+                                              _railExpanded,
+                                            ) ??
+                                            _VerticalGlassRail(
+                                              primaryActions: railItems,
+                                              extraActions: extraRailItems,
+                                              expanded: _railExpanded,
+                                              onToggle: _toggleRail,
+                                            ),
                                       ),
                                     ),
                                   ),
@@ -375,14 +497,20 @@ class _StoryEditorState extends State<StoryEditor> {
                                       offset: hideBottom ? const Offset(0, 0.35) : Offset.zero,
                                       duration: StoryDesignTokens.motionStandard,
                                       curve: StoryDesignTokens.curveSheet,
-                                      child: GlassCircleButton(
-                                        icon: LucideIcons.chevronRight,
-                                        tooltip: 'Preview & Export',
-                                        tier: GlassTier.azure,
-                                        size: 48,
-                                        iconSize: 22,
-                                        onPressed: widget.onTapSend ?? () => _openPreview(ctx),
-                                      ),
+                                      child: builders?.bottomActionBuilder?.call(
+                                            ctx,
+                                            widget.controller,
+                                            () => _openPreview(ctx, config),
+                                          ) ??
+                                          GlassCircleButton(
+                                            icon: LucideIcons.chevronRight,
+                                            tooltip: 'Preview & Export',
+                                            tier: GlassTier.azure,
+                                            size: 48,
+                                            iconSize: 22,
+                                            onPressed: widget.onTapSend ??
+                                                () => _openPreview(ctx, config),
+                                          ),
                                     ),
                                   ),
                                 ),
@@ -398,6 +526,7 @@ class _StoryEditorState extends State<StoryEditor> {
                 ),
               ),
             ),
+      ),
       ),
     );
   }
@@ -550,9 +679,10 @@ class _RailItemRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themeData = StoryThemeData.of(context);
     final iconColor = action.active
-        ? StoryDesignTokens.azureGlow
-        : (action.accent ?? StoryDesignTokens.inkPrimary);
+        ? themeData.primaryAccentGlow
+        : (action.accent ?? themeData.inkPrimary);
 
     return SizedBox(
       height: 48,

@@ -1,5 +1,6 @@
 // Core Models & Documents
 export 'src/core/models/config.dart';
+export 'src/core/models/editor_extensions.dart';
 export 'src/core/models/editor_layer.dart';
 export 'src/core/models/transform_data.dart';
 export 'src/core/models/editor_state.dart';
@@ -106,6 +107,7 @@ export 'src/ui/timeline/video_timeline_screen.dart';
 export 'src/ui/export/export_settings_sheet.dart';
 export 'src/ui/states/editor_state_views.dart';
 export 'src/media/media_providers.dart';
+export 'src/media/media_api_keys.dart';
 export 'src/media/free_media_providers.dart';
 export 'src/media/recent_media_store.dart';
 
@@ -146,6 +148,7 @@ export 'src/animations/presets/slide_animation.dart';
 export 'src/animations/presets/scale_animation.dart';
 
 // Exporters & Pipeline
+export 'src/export/composited_story_exporter.dart';
 export 'src/export/image_exporter.dart';
 export 'src/export/video_exporter.dart';
 export 'src/export/render_pipeline.dart';

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/controllers/story_editor_controller.dart';
+import '../core/models/editor_extensions.dart';
 import '../themes/story_design_tokens.dart';
 import 'hud_primitives.dart';
 
@@ -28,35 +29,42 @@ class StoryWidgetPalette {
     required this.border,
   });
 
-  static StoryWidgetPalette of(StoryWidgetTheme theme) => switch (theme) {
-        StoryWidgetTheme.dark => StoryWidgetPalette(
-            background: const Color(0xD9141418),
-            surface: Colors.white.withValues(alpha: 0.10),
-            foreground: StoryDesignTokens.inkPrimary,
-            secondary: StoryDesignTokens.inkSecondary,
-            accent: StoryDesignTokens.azure,
-            accentForeground: Colors.white,
-            border: Colors.white.withValues(alpha: 0.12),
-          ),
-        StoryWidgetTheme.light => StoryWidgetPalette(
-            background: const Color(0xF7FFFFFF),
-            surface: const Color(0xFFF1F1F4),
-            foreground: StoryDesignTokens.obsidian,
-            secondary: const Color(0xFF63636B),
-            accent: StoryDesignTokens.azure,
-            accentForeground: Colors.white,
-            border: Colors.black.withValues(alpha: 0.06),
-          ),
-        StoryWidgetTheme.accent => StoryWidgetPalette(
-            background: const Color(0xF20A84FF),
-            surface: Colors.white.withValues(alpha: 0.18),
-            foreground: Colors.white,
-            secondary: Colors.white.withValues(alpha: 0.82),
-            accent: Colors.white,
-            accentForeground: StoryDesignTokens.azure,
-            border: Colors.transparent,
-          ),
-      };
+  static StoryWidgetPalette of(
+    StoryWidgetTheme theme, {
+    StoryThemeData? storyTheme,
+  }) {
+    final accent = storyTheme?.primaryAccent ?? StoryDesignTokens.azure;
+    return switch (theme) {
+      StoryWidgetTheme.dark => StoryWidgetPalette(
+          background: storyTheme?.surface.withValues(alpha: 0.90) ??
+              const Color(0xD9141418),
+          surface: Colors.white.withValues(alpha: 0.10),
+          foreground: storyTheme?.inkPrimary ?? StoryDesignTokens.inkPrimary,
+          secondary: storyTheme?.inkSecondary ?? StoryDesignTokens.inkSecondary,
+          accent: accent,
+          accentForeground: Colors.white,
+          border: Colors.white.withValues(alpha: 0.12),
+        ),
+      StoryWidgetTheme.light => StoryWidgetPalette(
+          background: const Color(0xF7FFFFFF),
+          surface: const Color(0xFFF1F1F4),
+          foreground: StoryDesignTokens.obsidian,
+          secondary: const Color(0xFF63636B),
+          accent: accent,
+          accentForeground: Colors.white,
+          border: Colors.black.withValues(alpha: 0.06),
+        ),
+      StoryWidgetTheme.accent => StoryWidgetPalette(
+          background: accent.withValues(alpha: 0.95),
+          surface: Colors.white.withValues(alpha: 0.18),
+          foreground: Colors.white,
+          secondary: Colors.white.withValues(alpha: 0.82),
+          accent: Colors.white,
+          accentForeground: accent,
+          border: Colors.transparent,
+        ),
+    };
+  }
 }
 
 /// Shared matte rounded container for all built-in story widgets.
@@ -78,13 +86,17 @@ class StoryStickerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = StoryWidgetPalette.of(theme);
+    final storyTheme = StoryThemeData.of(context);
+    final palette = StoryWidgetPalette.of(theme, storyTheme: storyTheme);
+    final radius = borderRadius == StoryDesignTokens.radiusCard
+        ? storyTheme.cardRadius
+        : borderRadius;
     return Container(
       width: width,
       padding: padding,
       decoration: BoxDecoration(
         color: palette.background,
-        borderRadius: BorderRadius.circular(borderRadius),
+        borderRadius: BorderRadius.circular(radius),
         border: palette.border.a > 0 ? Border.all(color: palette.border, width: 1) : null,
         boxShadow: [
           BoxShadow(

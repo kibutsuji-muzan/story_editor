@@ -2,6 +2,8 @@ import 'package:flutter/widgets.dart';
 import 'package:story_editor/src/features/image/image_plugin.dart';
 
 import 'editor_plugin.dart';
+import '../elements/custom_story_plugin.dart';
+import '../elements/story_element.dart';
 import '../features/polls/polls_plugin.dart';
 import '../features/sticker/sticker_plugin.dart';
 import '../features/text/text_plugin.dart';
@@ -16,13 +18,16 @@ import '../features/emoji_slider/emoji_slider_plugin.dart';
 import '../features/countdown/countdown_plugin.dart';
 import '../features/reaction/reaction_plugin.dart';
 
-/// Hash-indexed plugin registry providing O(1) lookup by ID, layer type, and widget key.
+/// Hash-indexed plugin registry providing O(1) lookup by ID, custom string
+/// type key, [LayerType], and JSON widget key so multiple third-party plugins
+/// sharing [LayerType.custom] never collide.
 class PluginRegistry {
   static final PluginRegistry instance = PluginRegistry.builtIn();
 
   final List<EditorPlugin> _plugins = [];
   final Map<String, EditorPlugin> _byId = {};
   final Map<LayerType, EditorPlugin> _byLayerType = {};
+  final Map<String, EditorPlugin> _byCustomType = {};
   final Map<String, EditorPlugin> _byWidgetType = {};
 
   PluginRegistry({Iterable<EditorPlugin> plugins = const []}) {
@@ -54,11 +59,16 @@ class PluginRegistry {
     if (_byId.containsKey(plugin.id)) return;
     _plugins.add(plugin);
     _byId[plugin.id] = plugin;
+    _byCustomType.putIfAbsent(plugin.layerTypeKey.toLowerCase(), () => plugin);
     for (final lt in plugin.supportedLayerTypes) {
+      // First plugin registered for a built-in LayerType owns it; custom
+      // plugins are disambiguated by string key in _byCustomType below.
       _byLayerType.putIfAbsent(lt, () => plugin);
     }
     for (final wt in plugin.supportedWidgetTypes) {
-      _byWidgetType.putIfAbsent(wt.toLowerCase(), () => plugin);
+      final key = wt.toLowerCase();
+      _byWidgetType.putIfAbsent(key, () => plugin);
+      _byCustomType.putIfAbsent(key, () => plugin);
     }
   }
 
@@ -73,18 +83,55 @@ class PluginRegistry {
     if (removed == null) return;
     _plugins.removeWhere((p) => p.id == id);
     _byLayerType.removeWhere((_, p) => p.id == id);
+    _byCustomType.removeWhere((_, p) => p.id == id);
     _byWidgetType.removeWhere((_, p) => p.id == id);
   }
 
   EditorPlugin? pluginForId(String id) => _byId[id];
 
-  EditorPlugin? pluginForLayer(EditorLayer layer) => _byLayerType[layer.type];
+  /// Looks up a plugin by its string key (case-insensitive) so multiple
+  /// `LayerType.custom` plugins coexist without overwriting each other.
+  EditorPlugin? pluginForCustomType(String customType) =>
+      _byCustomType[customType.toLowerCase()];
 
+  /// Resolves the owning plugin for [layer], checking custom string keys
+  /// before falling back to [LayerType] and linear predicate scan.
+  EditorPlugin? pluginForLayer(EditorLayer layer) {
+    if (layer is CustomStoryLayer) {
+      final byCustom = _byCustomType[layer.customType.toLowerCase()] ??
+          _byCustomType[layer.element.type.toLowerCase()];
+      if (byCustom != null) return byCustom;
+      return const CustomStoryPlugin();
+    }
+    final exact = _byLayerType[layer.type];
+    if (exact != null) return exact;
+    for (final plugin in _plugins) {
+      if (plugin.supportsLayer(layer)) return plugin;
+    }
+    return null;
+  }
+
+  /// Resolves a plugin from serialized JSON (`customType` -> `element.type`
+  /// -> `widget` -> fuzzy `supportsJson` fallback).
   EditorPlugin? pluginForJson(Map<String, dynamic> json) {
+    final customType = json['customType']?.toString().toLowerCase();
+    if (customType != null && customType.isNotEmpty) {
+      final exactCustom = _byCustomType[customType];
+      if (exactCustom != null) return exactCustom;
+    }
+    final element = json['element'];
+    if (element is Map) {
+      final elType = element['type']?.toString().toLowerCase();
+      if (elType != null && elType.isNotEmpty) {
+        final exactEl = _byCustomType[elType];
+        if (exactEl != null) return exactEl;
+      }
+    }
     final raw = json['widget']?.toString().toLowerCase();
     if (raw != null && raw.isNotEmpty) {
       final exact = _byWidgetType[raw];
       if (exact != null) return exact;
+      if (raw == 'custom') return const CustomStoryPlugin();
     }
     // Fallback only for fuzzy legacy widget names (e.g., "text_v1") or custom predicates.
     for (final plugin in _plugins) {
@@ -96,6 +143,26 @@ class PluginRegistry {
   Widget buildLayer(BuildContext context, EditorLayer layer) {
     return pluginForLayer(layer)?.buildLayer(context, layer) ??
         const SizedBox.shrink();
+  }
+
+  Widget? buildInteractiveLayer(
+    BuildContext context,
+    EditorLayer layer,
+    StoryInteractionContext interaction,
+  ) {
+    return pluginForLayer(layer)?.buildInteractiveLayer(
+      context,
+      layer,
+      interaction,
+    );
+  }
+
+  Widget? buildSettingsSheet(BuildContext context, EditorLayer layer) {
+    return pluginForLayer(layer)?.buildSettingsSheet(context, layer);
+  }
+
+  String timelineLabel(EditorLayer layer) {
+    return pluginForLayer(layer)?.timelineLabel(layer) ?? 'Layer';
   }
 
   Map<String, dynamic> toJson(EditorLayer layer) {

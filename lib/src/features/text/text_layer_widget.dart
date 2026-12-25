@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:story_editor/story_editor.dart';
-import 'package:story_editor/src/features/text/text_editor_sheet.dart';
+import '../../core/models/config.dart';
+import '../../editor/story_editor.dart';
+import '../../themes/story_design_tokens.dart';
+import 'text_editor_sheet.dart';
+import 'text_layer.dart';
 import '../../core/services/dismissable_overlay.dart';
 
 class TextLayerWidget extends StatelessWidget {

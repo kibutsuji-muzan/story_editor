@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:story_editor/story_editor.dart';
+import '../../../extensions/context_extensions.dart';
 
 /// Centralised metrics and helpers for the trash-can delete zone.
 ///

@@ -5,7 +5,20 @@ import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:video_player/video_player.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:story_editor/story_editor.dart';
+import '../core/controllers/story_editor_controller.dart';
+import '../core/models/config.dart';
+import '../core/models/editor_layer.dart';
+import '../core/models/editor_state.dart';
+import '../core/models/media_source.dart';
+import '../features/effects/effects_engine.dart';
+import '../features/filters/filter_pipeline.dart';
+import '../layers/renderers/layer_renderer.dart';
+import '../layers/widgets/layer_frame.dart';
+import '../plugins/plugin_registry.dart';
+import '../themes/story_design_tokens.dart';
+import '../ui/safe_zones_overlay.dart';
+import '../widgets/hud_primitives.dart';
+import 'story_editor.dart';
 
 class StoryCanvas extends StatefulWidget {
   final PluginRegistry? pluginRegistry;
@@ -202,12 +215,20 @@ class _StoryCanvasState extends State<StoryCanvas> {
     return SizedBox.expand(child: imageWidget);
   }
 
-  List<Widget> _buildLayerStack(EditorState state, String? editingLayerId) {
+  List<Widget> _buildLayerStack(
+    BuildContext context,
+    EditorState state,
+    String? editingLayerId,
+  ) {
+    final wrapper = StoryEditorConfig.of(context).builders?.layerWrapperBuilder;
     return state.layers.map((layer) {
-      final rendered = LayerRenderer.render(
+      final rawRendered = LayerRenderer.render(
         layer,
         registry: widget.pluginRegistry,
       );
+      final rendered = wrapper != null
+          ? wrapper(context, layer, rawRendered)
+          : rawRendered;
       if (layer.type == LayerType.drawing) {
         return Positioned.fill(
           key: ValueKey(layer.id),
@@ -381,7 +402,7 @@ class _StoryCanvasState extends State<StoryCanvas> {
             ),
           ),
           // 2. Interactive Layers Stack
-          ..._buildLayerStack(state, widget.readOnly ? null : controller.editingLayerId),
+          ..._buildLayerStack(context, state, widget.readOnly ? null : controller.editingLayerId),
         ],
       ),
     );

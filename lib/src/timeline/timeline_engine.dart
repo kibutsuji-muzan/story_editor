@@ -16,6 +16,7 @@ import '../features/countdown/countdown_layer.dart';
 import '../features/emoji_slider/emoji_slider_layer.dart';
 import '../features/reaction/reaction_layer.dart';
 import '../features/timer/timer_layer.dart';
+import '../plugins/plugin_registry.dart';
 
 enum TimelineTrackKind { overlay, video, audio }
 
@@ -260,6 +261,7 @@ class TimelineEngine {
   /// clean default sequence when opened standalone without a controller.
   factory TimelineEngine.fromEditor({
     StoryEditorController? controller,
+    PluginRegistry? pluginRegistry,
     Duration fallbackDuration = const Duration(seconds: 15),
   }) {
     final safeTotal = fallbackDuration > const Duration(seconds: 1)
@@ -341,7 +343,7 @@ class TimelineEngine {
             id: 'ov_$ovIdx',
             track: TimelineTrackKind.overlay,
             sourceType: TimelineClipSourceType.overlay,
-            label: _layerLabel(layer),
+            label: _layerLabel(layer, pluginRegistry: pluginRegistry),
             sourceStart: Duration.zero,
             sourceEnd: safeTotal,
             timelineStart: Duration.zero,
@@ -418,7 +420,11 @@ class TimelineEngine {
     return name.isEmpty ? 'Media' : name;
   }
 
-  static String _layerLabel(EditorLayer layer) => switch (layer) {
+  static String _layerLabel(
+    EditorLayer layer, {
+    PluginRegistry? pluginRegistry,
+  }) =>
+      switch (layer) {
         TextLayer l => l.text.trim().isEmpty ? 'Text' : l.text.trim(),
         ImageLayer _ => 'Photo',
         StickerLayer l => l.url.length <= 2 ? l.url : 'Sticker',
@@ -431,7 +437,7 @@ class TimelineEngine {
         CountdownLayer l => l.title,
         ReactionLayer l => '${l.emoji} Reaction',
         TimerLayer l => l.label.isNotEmpty ? l.label : 'Timer',
-        _ => 'Layer',
+        _ => (pluginRegistry ?? PluginRegistry.instance).timelineLabel(layer),
       };
 
   /// Packs video clips end-to-end starting at `Duration.zero` with zero gaps.

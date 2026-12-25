@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:story_editor/story_editor.dart';
+import '../features/music/music_layer.dart';
+import '../plugins/plugin_registry.dart';
+import '../themes/story_design_tokens.dart';
+import '../themes/toolbar_theme.dart';
+import '../widgets/hud_primitives.dart';
+import 'story_editor.dart';
 
 /// Minimal top HUD matching Penpot boards `01 · Editor (Collapsed)` & `02 · Expanded Rail`:
 /// - Left: Back circle (`<`) + conditional Undo/Redo capsule (hidden until history exists)

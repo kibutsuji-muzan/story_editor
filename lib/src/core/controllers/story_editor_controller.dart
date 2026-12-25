@@ -342,7 +342,7 @@ class StoryEditorController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void loadDocument(StoryDocument doc) {
+  void loadDocument(StoryDocument doc, {PluginRegistry? pluginRegistry}) {
     _activeFilterId = doc.filterId;
     _activeEffectId = doc.effectId;
     MediaSource? bg;
@@ -354,9 +354,10 @@ class StoryEditorController extends ChangeNotifier {
           .join(',');
       bg = NetworkMediaSource('gradient://$hex', type: MediaType.image);
     }
+    final activeRegistry = pluginRegistry ?? PluginRegistry.instance;
     final loadedLayers = <EditorLayer>[];
     for (final elemJson in doc.elements) {
-      final layer = PluginRegistry.instance.fromJson(elemJson);
+      final layer = activeRegistry.fromJson(elemJson);
       if (layer != null) loadedLayers.add(layer);
     }
     loadState(EditorState(layers: loadedLayers, background: bg));

@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../core/models/editor_extensions.dart';
 import '../themes/story_design_tokens.dart';
 
 /// Matte translucent surface with backdrop blur and quiet hairline border.
@@ -35,12 +36,17 @@ class LiquidGlassSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = StoryThemeData.of(context);
     final radius = customBorderRadius ?? BorderRadius.circular(borderRadius);
     final highContrast = MediaQuery.maybeHighContrastOf(context) ?? false;
     final applyBlur = useBlur && !highContrast;
     final rimColor = overrideBorderColor ?? StoryDesignTokens.glassRimColor(tier);
     final fillColor = overrideColor ??
-        (highContrast ? StoryDesignTokens.elevated : StoryDesignTokens.glassColor(tier));
+        (highContrast
+            ? theme.elevatedSurface
+            : (tier == GlassTier.azure
+                ? theme.primaryAccent
+                : StoryDesignTokens.glassColor(tier)));
 
     Widget inner = Container(
       width: width,
@@ -55,7 +61,9 @@ class LiquidGlassSurface extends StatelessWidget {
     );
 
     if (applyBlur) {
-      final sigma = StoryDesignTokens.blurSigmaFor(tier);
+      final sigma = tier == GlassTier.thick
+          ? theme.blurSigma
+          : StoryDesignTokens.blurSigmaFor(tier);
       inner = BackdropFilter(
         filter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
         child: inner,
@@ -110,22 +118,27 @@ class _GlassCircleButtonState extends State<GlassCircleButton> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = StoryThemeData.of(context);
     final enabled = widget.onPressed != null;
     final fg = enabled
         ? (widget.tier == GlassTier.light && widget.iconColor == StoryDesignTokens.inkPrimary
             ? StoryDesignTokens.inkInverse
             : widget.iconColor)
-        : StoryDesignTokens.inkMuted;
+        : theme.inkMuted;
     final highContrast = MediaQuery.maybeHighContrastOf(context) ?? false;
     final applyBlur = widget.useBlur && !highContrast;
-    final sigma = StoryDesignTokens.blurSigmaFor(widget.tier);
+    final sigma = widget.tier == GlassTier.thick
+        ? theme.blurSigma
+        : StoryDesignTokens.blurSigmaFor(widget.tier);
     final rimColor = widget.borderColor ?? StoryDesignTokens.glassRimColor(widget.tier);
     final fillColor = widget.backgroundColor ??
         (!enabled
-            ? StoryDesignTokens.carbon.withValues(alpha: 0.65)
+            ? theme.elevatedSurface.withValues(alpha: 0.65)
             : (highContrast
-                ? StoryDesignTokens.elevated
-                : StoryDesignTokens.glassColor(widget.tier)));
+                ? theme.elevatedSurface
+                : (widget.tier == GlassTier.azure
+                    ? theme.primaryAccent
+                    : StoryDesignTokens.glassColor(widget.tier))));
 
     Widget button = TweenAnimationBuilder<double>(
       tween: Tween(end: _pressed ? 0.94 : 1.0),
@@ -274,8 +287,9 @@ class StoryModalSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const topRadius = BorderRadius.vertical(
-      top: Radius.circular(StoryDesignTokens.radiusSheet),
+    final theme = StoryThemeData.of(context);
+    final topRadius = BorderRadius.vertical(
+      top: Radius.circular(theme.sheetRadius),
     );
     final highContrast = MediaQuery.maybeHighContrastOf(context) ?? false;
 
@@ -283,12 +297,12 @@ class StoryModalSheet extends StatelessWidget {
       borderRadius: topRadius,
       child: _maybeBlur(
         enabled: !highContrast,
-        sigma: StoryDesignTokens.blurSigmaFor(GlassTier.thick),
+        sigma: theme.blurSigma,
         child: Container(
           decoration: BoxDecoration(
             color: highContrast
-                ? StoryDesignTokens.elevated
-                : StoryDesignTokens.glassColor(GlassTier.thick),
+                ? theme.elevatedSurface
+                : theme.sheetBackground,
             borderRadius: topRadius,
             border: StoryDesignTokens.hairlineBorder(0.10),
           ),
@@ -335,6 +349,7 @@ class AmberToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = StoryThemeData.of(context);
     return GestureDetector(
       onTap: () {
         HapticFeedback.selectionClick();
@@ -347,7 +362,7 @@ class AmberToggle extends StatelessWidget {
         height: 30,
         padding: const EdgeInsets.all(3),
         decoration: BoxDecoration(
-          color: value ? StoryDesignTokens.azure : StoryDesignTokens.slate,
+          color: value ? theme.primaryAccent : StoryDesignTokens.slate,
           borderRadius: BorderRadius.circular(StoryDesignTokens.radiusPill),
           border: value ? null : StoryDesignTokens.hairlineBorder(0.14),
         ),

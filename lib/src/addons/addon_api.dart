@@ -59,36 +59,121 @@ class AddonContext {
   });
 }
 
+/// Thrown when an addon invokes an API without declaring the required permission.
+class AddonPermissionDeniedException implements Exception {
+  final AddonPermission permission;
+  final String action;
+
+  const AddonPermissionDeniedException(this.permission, this.action);
+
+  @override
+  String toString() =>
+      'AddonPermissionDeniedException: missing ${permission.name} for $action';
+}
+
+/// Enforces declared permissions at runtime; `null` leaves direct unit-test
+/// construction unrestricted while `AddonManager.enable` always supplies a set.
+void _requirePermission(
+  Set<AddonPermission>? granted,
+  AddonPermission needed,
+  String action,
+) {
+  if (granted != null && !granted.contains(needed)) {
+    throw AddonPermissionDeniedException(needed, action);
+  }
+}
+
 /// Editor API exposed to addons.
 class EditorAPI {
   final StoryEditorController _controller;
+  final Set<AddonPermission>? _granted;
 
-  EditorAPI(this._controller);
+  EditorAPI(this._controller, {Set<AddonPermission>? grantedPermissions})
+      : _granted = grantedPermissions;
 
-  List<EditorLayer> get layers => _controller.layers;
-  String? get selectedLayerId => _controller.selectedLayerId;
-  MediaSource? get background => _controller.state.background;
+  List<EditorLayer> get layers {
+    _requirePermission(_granted, AddonPermission.editorRead, 'layers');
+    return _controller.layers;
+  }
 
-  void addElement(EditorLayer layer) => _controller.addLayer(layer);
-  void updateElement(EditorLayer layer) => _controller.updateLayer(layer);
-  void removeElement(String id) => _controller.removeLayer(id);
-  void selectElement(String id) => _controller.selectLayer(id);
-  void deselect() => _controller.deselect();
-  void setBackground(MediaSource source) => _controller.setBackground(source);
+  String? get selectedLayerId {
+    _requirePermission(_granted, AddonPermission.editorRead, 'selectedLayerId');
+    return _controller.selectedLayerId;
+  }
+
+  MediaSource? get background {
+    _requirePermission(_granted, AddonPermission.editorRead, 'background');
+    return _controller.state.background;
+  }
+
+  void addElement(EditorLayer layer) {
+    _requirePermission(_granted, AddonPermission.editorWrite, 'addElement');
+    _controller.addLayer(layer);
+  }
+
+  void updateElement(EditorLayer layer) {
+    _requirePermission(_granted, AddonPermission.editorWrite, 'updateElement');
+    _controller.updateLayer(layer);
+  }
+
+  void removeElement(String id) {
+    _requirePermission(_granted, AddonPermission.editorWrite, 'removeElement');
+    _controller.removeLayer(id);
+  }
+
+  void selectElement(String id) {
+    _requirePermission(_granted, AddonPermission.editorWrite, 'selectElement');
+    _controller.selectLayer(id);
+  }
+
+  void deselect() {
+    _requirePermission(_granted, AddonPermission.editorWrite, 'deselect');
+    _controller.deselect();
+  }
+
+  void setBackground(MediaSource source) {
+    _requirePermission(_granted, AddonPermission.editorWrite, 'setBackground');
+    _controller.setBackground(source);
+  }
 }
 
 /// Camera API exposed to addons.
 class CameraAPI {
   final CameraController? _cameraController;
+  final Set<AddonPermission>? _granted;
 
-  CameraAPI(this._cameraController);
+  CameraAPI(this._cameraController, {Set<AddonPermission>? grantedPermissions})
+      : _granted = grantedPermissions;
 
-  Future<MediaAsset?> takePhoto() async => _cameraController?.takePhoto();
-  Future<void> startRecording() async => _cameraController?.startRecording();
-  Future<MediaAsset?> stopRecording() async => _cameraController?.stopRecording();
-  Future<void> flipCamera() async => _cameraController?.flipCamera();
-  Future<void> toggleFlash() async => _cameraController?.toggleFlash();
-  Future<void> setZoom(double zoom) async => _cameraController?.setZoom(zoom);
+  Future<MediaAsset?> takePhoto() async {
+    _requirePermission(_granted, AddonPermission.cameraControl, 'takePhoto');
+    return _cameraController?.takePhoto();
+  }
+
+  Future<void> startRecording() async {
+    _requirePermission(_granted, AddonPermission.cameraControl, 'startRecording');
+    return _cameraController?.startRecording();
+  }
+
+  Future<MediaAsset?> stopRecording() async {
+    _requirePermission(_granted, AddonPermission.cameraControl, 'stopRecording');
+    return _cameraController?.stopRecording();
+  }
+
+  Future<void> flipCamera() async {
+    _requirePermission(_granted, AddonPermission.cameraControl, 'flipCamera');
+    return _cameraController?.flipCamera();
+  }
+
+  Future<void> toggleFlash() async {
+    _requirePermission(_granted, AddonPermission.cameraControl, 'toggleFlash');
+    return _cameraController?.toggleFlash();
+  }
+
+  Future<void> setZoom(double zoom) async {
+    _requirePermission(_granted, AddonPermission.cameraControl, 'setZoom');
+    return _cameraController?.setZoom(zoom);
+  }
 }
 
 /// Media API exposed to addons.
@@ -137,24 +222,30 @@ class UIAPI {
   final void Function(String slot, Widget widget)? _onRegisterSlot;
   final void Function(Widget widget)? _onShowBottomSheet;
   final void Function(String message)? _onShowToast;
+  final Set<AddonPermission>? _granted;
 
   UIAPI({
     void Function(String slot, Widget widget)? onRegisterSlot,
     void Function(Widget widget)? onShowBottomSheet,
     void Function(String message)? onShowToast,
+    Set<AddonPermission>? grantedPermissions,
   })  : _onRegisterSlot = onRegisterSlot,
         _onShowBottomSheet = onShowBottomSheet,
-        _onShowToast = onShowToast;
+        _onShowToast = onShowToast,
+        _granted = grantedPermissions;
 
   void registerSlotWidget(String slot, Widget widget) {
+    _requirePermission(_granted, AddonPermission.uiRegister, 'registerSlotWidget');
     _onRegisterSlot?.call(slot, widget);
   }
 
   void showBottomSheet(Widget sheet) {
+    _requirePermission(_granted, AddonPermission.uiRegister, 'showBottomSheet');
     _onShowBottomSheet?.call(sheet);
   }
 
   void showToast(String message) {
+    _requirePermission(_granted, AddonPermission.uiRegister, 'showToast');
     _onShowToast?.call(message);
   }
 }

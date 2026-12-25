@@ -1,7 +1,11 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:story_editor/story_editor.dart';
+import '../../core/controllers/story_editor_controller.dart';
+import '../../core/models/editor_layer.dart';
+import '../../core/utils/layer_frame_metrics.dart';
+import '../../editor/story_editor.dart';
+import '../../themes/story_design_tokens.dart';
 import '../../../extensions/matrix_extension.dart';
 
 class LayerFrame extends StatefulWidget {

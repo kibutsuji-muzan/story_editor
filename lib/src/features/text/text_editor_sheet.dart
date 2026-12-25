@@ -1,7 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:story_editor/story_editor.dart';
+import '../../core/constants/editor_defaults.dart';
+import '../../core/controllers/story_editor_controller.dart';
+import '../../core/models/config.dart';
+import '../../core/utils/layer_utils.dart';
+import '../../plugins/plugin_registry.dart';
+import '../../themes/story_design_tokens.dart';
+import '../../widgets/hud_primitives.dart';
+import 'text_layer.dart';
 
 /// Dark-room text editor sheet matching Penpot board `04 · Text Editor Sheet`.
 class _QuickTagPill extends StatelessWidget {
@@ -43,11 +50,13 @@ class _QuickTagPill extends StatelessWidget {
 class TextEditorSheet extends StatefulWidget {
   final StoryEditorController controller;
   final TextLayer? existingLayer;
+  final PluginRegistry? pluginRegistry;
 
   const TextEditorSheet({
     super.key,
     required this.controller,
     this.existingLayer,
+    this.pluginRegistry,
   });
 
   @override
@@ -598,7 +607,8 @@ class _TextEditorSheetState extends State<TextEditorSheet> {
                   label: 'Location',
                   onTap: () {
                     _close();
-                    PluginRegistry.instance.handleTap('location', context, widget.controller);
+                    (widget.pluginRegistry ?? PluginRegistry.instance)
+                        .handleTap('location', context, widget.controller);
                   },
                 ),
               ],

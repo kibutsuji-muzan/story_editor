@@ -13,7 +13,7 @@ typedef JsonGetFetcher = Future<Map<String, dynamic>> Function(
 });
 
 /// Default `dart:io` JSON GET helper with bounded timeout and guaranteed cleanup.
-Future<Map<String, dynamic>> _defaultJsonGet(
+Future<Map<String, dynamic>> defaultMediaJsonGet(
   Uri uri, {
   Map<String, String> headers = const {},
 }) async {
@@ -50,7 +50,7 @@ class KlipyGifProvider implements GifProvider {
   const KlipyGifProvider({
     required this.apiKey,
     this.baseUrl = 'https://api.klipy.com',
-    this.fetcher = _defaultJsonGet,
+    this.fetcher = defaultMediaJsonGet,
   });
 
   @override
@@ -198,7 +198,7 @@ class KlipyStickerProvider implements StickerProvider {
   const KlipyStickerProvider({
     required this.apiKey,
     this.baseUrl = 'https://api.klipy.com',
-    this.fetcher = _defaultJsonGet,
+    this.fetcher = defaultMediaJsonGet,
   });
 
   @override
@@ -263,7 +263,7 @@ class IconifyStickerProvider implements StickerProvider {
   const IconifyStickerProvider({
     this.prefix = 'fluent-emoji',
     this.baseUrl = 'https://api.iconify.design',
-    this.fetcher = _defaultJsonGet,
+    this.fetcher = defaultMediaJsonGet,
   });
 
   @override
@@ -357,7 +357,7 @@ class AudiusMusicProvider implements MusicProvider {
     this.apiKey,
     this.appName = 'story_editor_sdk',
     this.baseUrl = 'https://api.audius.co/v1',
-    this.fetcher = _defaultJsonGet,
+    this.fetcher = defaultMediaJsonGet,
   });
 
   @override

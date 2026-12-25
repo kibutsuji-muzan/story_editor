@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/controllers/story_editor_controller.dart';
+import '../../core/models/editor_extensions.dart';
 import '../../core/models/editor_layer.dart';
+import '../../plugins/plugin_registry.dart';
 import '../../themes/story_design_tokens.dart';
 import '../../widgets/hud_primitives.dart';
 
@@ -9,17 +11,20 @@ import '../../widgets/hud_primitives.dart';
 class LayersManagerSheet extends StatelessWidget {
   final StoryEditorController controller;
   final VoidCallback? onAddLayer;
+  final PluginRegistry? pluginRegistry;
 
   const LayersManagerSheet({
     super.key,
     required this.controller,
     this.onAddLayer,
+    this.pluginRegistry,
   });
 
   static Future<void> show(
     BuildContext context,
     StoryEditorController controller, {
     VoidCallback? onAddLayer,
+    PluginRegistry? pluginRegistry,
   }) async {
     controller.setOverlayActive(true);
     try {
@@ -30,6 +35,7 @@ class LayersManagerSheet extends StatelessWidget {
         builder: (_) => LayersManagerSheet(
           controller: controller,
           onAddLayer: onAddLayer,
+          pluginRegistry: pluginRegistry,
         ),
       );
     } finally {
@@ -44,6 +50,8 @@ class LayersManagerSheet extends StatelessWidget {
       builder: (ctx, _) {
         final layers = controller.layers;
         final selectedId = controller.selectedLayerId;
+        final registry = pluginRegistry ?? PluginRegistry.instance;
+        final theme = StoryThemeData.of(ctx);
 
         return FractionallySizedBox(
           heightFactor: 0.66,
@@ -75,6 +83,8 @@ class LayersManagerSheet extends StatelessWidget {
                               final layer = layers[idx];
                               final active = layer.id == selectedId;
                               final (ic, col) = _layerMeta(layer.type);
+                              final settingsSheet =
+                                  registry.buildSettingsSheet(ctx, layer);
                               return Container(
                                 key: ValueKey(layer.id),
                                 margin: const EdgeInsets.only(bottom: 10),
@@ -84,12 +94,12 @@ class LayersManagerSheet extends StatelessWidget {
                                 ),
                                 decoration: BoxDecoration(
                                   color: active
-                                      ? StoryDesignTokens.azureSoft
-                                      : StoryDesignTokens.graphite,
+                                      ? theme.primaryAccent.withValues(alpha: 0.16)
+                                      : theme.surface,
                                   borderRadius: BorderRadius.circular(20),
                                   border: Border.all(
                                     color: active
-                                        ? StoryDesignTokens.azure.withValues(alpha: 0.72)
+                                        ? theme.primaryAccent.withValues(alpha: 0.72)
                                         : Colors.white.withValues(alpha: 0.08),
                                   ),
                                 ),
@@ -138,6 +148,23 @@ class LayersManagerSheet extends StatelessWidget {
                                           ],
                                         ),
                                       ),
+                                      if (settingsSheet != null)
+                                        IconButton(
+                                          iconSize: 16,
+                                          tooltip: 'Settings',
+                                          onPressed: () {
+                                            showModalBottomSheet(
+                                              context: ctx,
+                                              isScrollControlled: true,
+                                              backgroundColor: Colors.transparent,
+                                              builder: (_) => settingsSheet,
+                                            );
+                                          },
+                                          icon: Icon(
+                                            LucideIcons.slidersHorizontal,
+                                            color: theme.primaryAccentGlow,
+                                          ),
+                                        ),
                                       IconButton(
                                         iconSize: 16,
                                         tooltip: 'Duplicate',

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/models/config.dart';
 import '../../permissions/permission_service.dart';
 import '../../themes/story_design_tokens.dart';
 import '../../widgets/hud_primitives.dart';
@@ -15,6 +16,10 @@ class StoryLoadingView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customLoading = StoryEditorConfig.of(context).builders?.loadingBuilder;
+    if (customLoading != null) {
+      return customLoading(context, statusLabel);
+    }
     return ColoredBox(
       color: StoryDesignTokens.obsidian,
       child: SafeArea(
@@ -194,6 +199,10 @@ class StoryErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final customError = StoryEditorConfig.of(context).builders?.errorBuilder;
+    if (customError != null) {
+      return customError(context, code ?? message, onRetry);
+    }
     return ColoredBox(
       color: StoryDesignTokens.obsidian,
       child: Center(

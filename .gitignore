@@ -41,3 +41,39 @@ app.*.symbols
 
 # Obfuscation related
 app.*.map.json
+
+# AI / Agent Tooling & Local Context (never commit)
+.agent/
+.agents/
+.antigravity/
+.claude/
+.cline/
+.codex/
+.continue/
+.cursor/
+.gemini/
+.gsd/
+.kiro/
+.mcp/
+.opencode/
+.planning/
+.roocode/
+.trae/
+.windsurf/
+.aider*
+.cursorrules
+.windsurfrules
+.clinerules
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+*.mcp.json
+
+# Local API keys & secrets
+.env
+.env.*
+*.secret
+secrets.json
+
+# Generated knowledge graph
+graphify-out/

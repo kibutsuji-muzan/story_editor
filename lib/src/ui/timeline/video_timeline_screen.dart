@@ -23,6 +23,7 @@ import '../../widgets/hud_primitives.dart';
 class VideoTimelineScreen extends StatefulWidget {
   final Duration totalDuration;
   final StoryEditorController? controller;
+  final PluginRegistry? pluginRegistry;
   final List<TimelineClip>? initialClips;
   final VoidCallback? onExport;
   final ValueChanged<Map<String, dynamic>>? onTimelineChanged;
@@ -31,6 +32,7 @@ class VideoTimelineScreen extends StatefulWidget {
     super.key,
     this.totalDuration = const Duration(seconds: 15),
     this.controller,
+    this.pluginRegistry,
     this.initialClips,
     this.onExport,
     this.onTimelineChanged,
@@ -82,6 +84,7 @@ class _VideoTimelineScreenState extends State<VideoTimelineScreen>
           )
         : TimelineEngine.fromEditor(
             controller: widget.controller,
+            pluginRegistry: widget.pluginRegistry,
             fallbackDuration: widget.totalDuration,
           );
     _ticker = createTicker(_onTick);
@@ -508,7 +511,8 @@ class _VideoTimelineScreenState extends State<VideoTimelineScreen>
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: IgnorePointer(
-              child: PluginRegistry.instance.buildLayer(context, editorLayer),
+              child: (widget.pluginRegistry ?? PluginRegistry.instance)
+                  .buildLayer(context, editorLayer),
             ),
           ),
         );

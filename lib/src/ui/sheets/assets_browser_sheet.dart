@@ -17,6 +17,7 @@ import '../../plugins/editor_plugin.dart';
 import '../../plugins/plugin_registry.dart';
 import '../../templates/template_registry.dart';
 import '../../themes/story_design_tokens.dart';
+import '../../tools/tool_registry.dart';
 import '../../widgets/hud_primitives.dart';
 import '../slots/ui_slot_system.dart';
 
@@ -268,8 +269,8 @@ class _AssetsBrowserSheetState extends State<AssetsBrowserSheet> {
     widget.controller.addLayer(item.toLayer());
   }
 
-  List<EditorPlugin> _widgetPlugins() {
-    final config = StoryEditorConfig.instance;
+  List<EditorPlugin> _widgetPlugins(BuildContext context) {
+    final config = StoryEditorConfig.of(context);
     final registry = widget.pluginRegistry ?? PluginRegistry.instance;
     return registry.plugins.where((plugin) {
       if (plugin.id == 'text' || plugin.id == 'drawing' || plugin.id == 'sticker') {
@@ -463,9 +464,9 @@ class _AssetsBrowserSheetState extends State<AssetsBrowserSheet> {
     final stickers = stickerRegistry.getByCategory(_selectedCategory);
     final categories = stickerRegistry.categories.take(5).toList();
     final controller = widget.controller;
-    final displayStyle = StoryEditorConfig.instance.widgetDisplayStyle;
+    final displayStyle = StoryEditorConfig.of(context).widgetDisplayStyle;
 
-    final pluginTiles = _widgetPlugins()
+    final pluginTiles = _widgetPlugins(context)
         .map(
           (plugin) => _WidgetItem(
             id: plugin.id,
@@ -562,6 +563,41 @@ class _AssetsBrowserSheetState extends State<AssetsBrowserSheet> {
               children: allWidgetTiles.map((item) => _WidgetPill(item: item)).toList(),
             ),
           const SizedBox(height: 10),
+          ListenableBuilder(
+            listenable: ToolRegistry.instance,
+            builder: (toolCtx, _) {
+              final tools = ToolRegistry.instance.allTools
+                  .where((t) => t.isAvailable?.call(toolCtx, controller) ?? true)
+                  .toList();
+              if (tools.isEmpty) return const SizedBox.shrink();
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: tools
+                      .map(
+                        (tool) => _WidgetPill(
+                          item: _WidgetItem(
+                            id: tool.id,
+                            icon: tool.icon,
+                            title: tool.name.toUpperCase(),
+                            color: StoryDesignTokens.azureGlow,
+                            onTap: () {
+                              final nav = Navigator.of(toolCtx);
+                              final parentCtx = nav.context;
+                              nav.pop();
+                              ToolRegistry.instance
+                                  .trigger(tool.id, parentCtx, controller);
+                            },
+                          ),
+                        ),
+                      )
+                      .toList(),
+                ),
+              );
+            },
+          ),
           const UISlotView(slot: 'editor-toolbar', direction: Axis.horizontal),
           const SizedBox(height: 16),
         ],

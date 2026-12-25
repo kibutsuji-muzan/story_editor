@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../media/media_api_keys.dart';
+import 'editor_extensions.dart';
 
 abstract class StoryConfig {
   final String name;
@@ -39,6 +41,12 @@ class StoryEditorConfig {
   final String? defaultFontFamily;
   /// How widgets and plugins render in `AssetsBrowserSheet`.
   final WidgetDisplayStyle widgetDisplayStyle;
+  /// Optional host-supplied API keys for GIF/sticker providers (KLIPY, GIPHY, custom).
+  final MediaApiKeys? mediaApiKeys;
+  /// Optional UI builder overrides for chrome surfaces without forking SDK source.
+  final StoryEditorBuilders? builders;
+  /// Optional custom export/rendering backend (e.g. FFmpeg MP4 muxer).
+  final StoryExporter? exporter;
   final int maxLayersCount;
   final double minFontSize;
   final double maxFontSize;
@@ -58,6 +66,9 @@ class StoryEditorConfig {
     this.colors = defaultColors,
     this.defaultFontFamily,
     this.widgetDisplayStyle = WidgetDisplayStyle.preview,
+    this.mediaApiKeys,
+    this.builders,
+    this.exporter,
     this.maxLayersCount = 20,
     this.minFontSize = 12.0,
     this.maxFontSize = 100.0,
@@ -81,6 +92,16 @@ class StoryEditorConfig {
     _instance = config;
     _fontCache = null;
     _colorIndexCache = null;
+  }
+
+  /// Resolves the nearest scoped [StoryEditorConfig], falling back to [instance].
+  static StoryEditorConfig of(BuildContext context, {bool listen = true}) {
+    final scope = listen
+        ? context.dependOnInheritedWidgetOfExactType<StoryEditorConfigScope>()
+        : context
+            .getElementForInheritedWidgetOfExactType<StoryEditorConfigScope>()
+            ?.widget as StoryEditorConfigScope?;
+    return scope?.config ?? _instance;
   }
 
   /// O(1) cached font lookup by name.
@@ -108,4 +129,20 @@ class StoryEditorConfig {
   static const List<StoryFont> defaultFonts = [
     StoryFont(name: 'Inter', styleBuilder: _buildStyle),
   ];
+}
+
+/// Scopes a [StoryEditorConfig] to a specific [StoryEditor] subtree so
+/// multiple editors can coexist without clobbering each other's config.
+class StoryEditorConfigScope extends InheritedWidget {
+  final StoryEditorConfig config;
+
+  const StoryEditorConfigScope({
+    super.key,
+    required this.config,
+    required super.child,
+  });
+
+  @override
+  bool updateShouldNotify(StoryEditorConfigScope oldWidget) =>
+      !identical(config, oldWidget.config);
 }

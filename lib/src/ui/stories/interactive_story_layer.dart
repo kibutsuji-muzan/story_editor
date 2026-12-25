@@ -10,6 +10,7 @@ import '../../features/location/location_layer.dart';
 import '../../features/polls/polls_layer.dart';
 import '../../features/question/question_layer.dart';
 import '../../features/reaction/reaction_layer.dart';
+import '../../plugins/editor_plugin.dart';
 import '../../plugins/plugin_registry.dart';
 import '../../themes/story_design_tokens.dart';
 import '../../widgets/hud_primitives.dart';
@@ -55,6 +56,29 @@ class InteractiveStoryLayer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = layer;
+    final activeRegistry = pluginRegistry ?? PluginRegistry.instance;
+    final interactionCtx = StoryInteractionContext(
+      onInteraction: onInteraction,
+      onPauseChanged: onPauseChanged,
+      onEmojiBurst: onEmojiBurst,
+      onLinkTap: onLinkTap,
+      onLocationTap: onLocationTap,
+    );
+
+    // Give plugins first chance to supply their own interactive Story View UI.
+    final customInteractive = activeRegistry.buildInteractiveLayer(
+      context,
+      l,
+      interactionCtx,
+    );
+    if (customInteractive != null) {
+      return Transform(
+        transform: l.transform.matrix,
+        alignment: Alignment.center,
+        child: customInteractive,
+      );
+    }
+
     final Widget child = switch (l) {
       PollsLayer poll => _InteractivePollCard(
           layer: poll,
@@ -120,6 +144,7 @@ class InteractiveStoryLayer extends StatelessWidget {
         ),
       LocationLayer loc => _InteractiveLocationPill(
           layer: loc,
+          pluginRegistry: activeRegistry,
           onPauseChanged: onPauseChanged,
           onOpen: () {
             onLocationTap?.call(loc);
@@ -865,11 +890,13 @@ class _InteractiveLinkPill extends StatelessWidget {
 
 class _InteractiveLocationPill extends StatelessWidget {
   final LocationLayer layer;
+  final PluginRegistry pluginRegistry;
   final ValueChanged<bool>? onPauseChanged;
   final VoidCallback onOpen;
 
   const _InteractiveLocationPill({
     required this.layer,
+    required this.pluginRegistry,
     required this.onPauseChanged,
     required this.onOpen,
   });
@@ -943,7 +970,7 @@ class _InteractiveLocationPill extends StatelessWidget {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => _showSheet(context),
-      child: PluginRegistry.instance.buildLayer(context, layer),
+      child: pluginRegistry.buildLayer(context, layer),
     );
   }
 }

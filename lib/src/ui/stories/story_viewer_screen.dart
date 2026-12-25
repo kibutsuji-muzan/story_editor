@@ -8,6 +8,7 @@ import '../../core/models/media_source.dart';
 import '../../features/effects/effects_engine.dart';
 import '../../features/filters/filter_pipeline.dart';
 import '../../features/location/location_layer.dart';
+import '../../plugins/plugin_registry.dart';
 import '../../themes/story_design_tokens.dart';
 import '../../widgets/hud_primitives.dart';
 import 'emoji_burst_overlay.dart';
@@ -32,6 +33,7 @@ class StoryViewerScreen extends StatefulWidget {
   final VoidCallback? onSaveSegment;
   final VoidCallback? onShareSegment;
   final VoidCallback? onDeleteSegment;
+  final PluginRegistry? pluginRegistry;
   final bool showReplyBar;
 
   const StoryViewerScreen({
@@ -49,6 +51,7 @@ class StoryViewerScreen extends StatefulWidget {
     this.onSaveSegment,
     this.onShareSegment,
     this.onDeleteSegment,
+    this.pluginRegistry,
     this.showReplyBar = true,
   });
 
@@ -283,6 +286,7 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
                     for (final layer in layers)
                       InteractiveStoryLayer(
                         layer: layer,
+                        pluginRegistry: widget.pluginRegistry,
                         onPauseChanged: _setPaused,
                         onEmojiBurst: _burst.spawn,
                         onInteraction: _handleInteraction,

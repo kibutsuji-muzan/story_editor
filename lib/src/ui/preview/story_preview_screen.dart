@@ -8,12 +8,15 @@ import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:path_provider/path_provider.dart';
 import '../../core/controllers/story_editor_controller.dart';
+import '../../core/models/config.dart';
+import '../../core/models/editor_extensions.dart';
 import '../../core/models/media_source.dart';
 import '../../document/story_document.dart';
 import '../../editor/story_canvas.dart';
 import '../../editor/story_editor.dart';
 import '../../features/filters/filter_pipeline.dart';
 import '../../features/effects/effects_engine.dart';
+import '../../plugins/plugin_registry.dart';
 import '../../events/event_bus.dart';
 import '../export/export_settings_sheet.dart';
 import '../stories/emoji_burst_overlay.dart';
@@ -34,6 +37,9 @@ class StoryPreviewScreen extends StatefulWidget {
   final StoryOwnerInsights? insights;
   final Future<String?> Function()? onExportSnapshot;
   final ValueChanged<StoryWidgetInteraction>? onWidgetInteraction;
+  final PluginRegistry? pluginRegistry;
+  final StoryExporter? exporter;
+  final StoryEditorBuilders? builders;
 
   const StoryPreviewScreen({
     super.key,
@@ -45,6 +51,9 @@ class StoryPreviewScreen extends StatefulWidget {
     this.insights,
     this.onExportSnapshot,
     this.onWidgetInteraction,
+    this.pluginRegistry,
+    this.exporter,
+    this.builders,
   });
 
   @override
@@ -114,10 +123,24 @@ class _StoryPreviewScreenState extends State<StoryPreviewScreen>
   Future<void> _openOwnerInsights() async {
     _setPausedForWidget(true);
     try {
-      await StoryOwnerInsightsSheet.show(
-        context,
-        insights: _effectiveInsights(),
-      );
+      final insights = _effectiveInsights();
+      final customBuilder = widget.builders?.ownerInsightsBuilder ??
+          StoryEditorConfig.of(context, listen: false)
+              .builders
+              ?.ownerInsightsBuilder;
+      if (customBuilder != null) {
+        await showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          backgroundColor: Colors.transparent,
+          builder: (sheetCtx) => customBuilder(sheetCtx, insights),
+        );
+      } else {
+        await StoryOwnerInsightsSheet.show(
+          context,
+          insights: insights,
+        );
+      }
     } finally {
       _setPausedForWidget(false);
     }
@@ -225,7 +248,19 @@ class _StoryPreviewScreenState extends State<StoryPreviewScreen>
     setState(() => _exporting = true);
     String message = 'Rendered story snapshot ready.';
     try {
-      if (widget.onExportSnapshot != null) {
+      final activeExporter = widget.exporter ??
+          StoryEditorConfig.of(context, listen: false).exporter;
+      if (activeExporter != null) {
+        final result = await activeExporter.exportStory(
+          controller: widget.controller,
+          options: const StoryExportOptions(format: 'PNG'),
+          filterId: widget.activeFilterId,
+          effectId: widget.activeEffectId,
+        );
+        message = result.success
+            ? 'Exported via custom exporter:\n${result.outputPath ?? 'done'}'
+            : 'Export failed: ${result.errorMessage ?? 'unknown error'}';
+      } else if (widget.onExportSnapshot != null) {
         final saved = await widget.onExportSnapshot!();
         if (saved != null) message = 'Saved PNG locally:\n$saved';
       } else {
@@ -429,6 +464,7 @@ class _StoryPreviewScreenState extends State<StoryPreviewScreen>
                           for (final layer in layers)
                             InteractiveStoryLayer(
                               layer: layer,
+                              pluginRegistry: widget.pluginRegistry,
                               onPauseChanged: _setPausedForWidget,
                               onEmojiBurst: _burst.spawn,
                               onInteraction: _handleWidgetInteraction,

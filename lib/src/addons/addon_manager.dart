@@ -1,8 +1,9 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'addon_api.dart';
 import '../core/controllers/story_editor_controller.dart';
 import '../camera/camera_controller.dart';
 import '../events/event_bus.dart';
+import '../ui/slots/ui_slot_system.dart';
 
 /// Central manager orchestrating addon discovery, sandboxed lifecycle, and permissions.
 class AddonManager extends ChangeNotifier {
@@ -47,18 +48,28 @@ class AddonManager extends ChangeNotifier {
     String id, {
     required StoryEditorController editorController,
     CameraController? cameraController,
+    void Function(Widget widget)? onShowBottomSheet,
+    void Function(String message)? onShowToast,
   }) {
     final addon = _addons[id];
     if (addon == null || _initializedAddonIds.contains(id)) return;
 
     try {
+      final granted = addon.requestedPermissions.toSet();
       final context = AddonContext(
-        editor: EditorAPI(editorController),
-        camera: CameraAPI(cameraController),
+        editor: EditorAPI(editorController, grantedPermissions: granted),
+        camera: CameraAPI(cameraController, grantedPermissions: granted),
         media: MediaAPI(),
         elements: ElementsAPI(),
         history: HistoryAPI(editorController),
-        ui: UIAPI(),
+        ui: UIAPI(
+          onRegisterSlot: (slot, widget) {
+            UISlotSystem.instance.register(slot, (_) => widget);
+          },
+          onShowBottomSheet: onShowBottomSheet,
+          onShowToast: onShowToast,
+          grantedPermissions: granted,
+        ),
         storage: StorageAPI(),
         events: EventBus.global,
       );

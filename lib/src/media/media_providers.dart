@@ -1,6 +1,8 @@
 import 'dart:async';
 import '../features/music/music_manager.dart';
 import '../features/sticker/sticker_registry.dart';
+import 'free_media_providers.dart';
+import 'media_api_keys.dart';
 
 /// Standard paginated result envelope following clean REST/API-design conventions.
 class MediaPage<T> {
@@ -82,6 +84,33 @@ class MediaProviderRegistry {
   void unregisterGifProvider(String id) => _gifProviders.remove(id);
   void unregisterStickerProvider(String id) => _stickerProviders.remove(id);
   void unregisterMusicProvider(String id) => _musicProviders.remove(id);
+
+  /// Configures GIF/sticker providers from host-supplied [MediaApiKeys].
+  ///
+  /// Registering KLIPY configures both [KlipyGifProvider] and
+  /// [KlipyStickerProvider]. Registering GIPHY configures [GiphyGifProvider].
+  void configureApiKeys(MediaApiKeys keys) {
+    if (keys.hasKlipy) {
+      final key = keys.klipyApiKey!.trim();
+      registerGifProvider(
+        KlipyGifProvider(apiKey: key, baseUrl: keys.klipyBaseUrl),
+      );
+      registerStickerProvider(
+        KlipyStickerProvider(apiKey: key, baseUrl: keys.klipyBaseUrl),
+      );
+    } else if (keys.enableKeylessStickerFallback &&
+        !_stickerProviders.containsKey('iconify_stickers')) {
+      registerStickerProvider(const IconifyStickerProvider());
+    }
+    if (keys.hasGiphy) {
+      registerGifProvider(
+        GiphyGifProvider(
+          apiKey: keys.giphyApiKey!.trim(),
+          baseUrl: keys.giphyBaseUrl,
+        ),
+      );
+    }
+  }
 }
 
 /// Lightweight keyless local fallback backed by the O(1)-indexed [StickerRegistry].

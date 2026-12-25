@@ -81,9 +81,9 @@
     },
     {
       "name": "flutter",
-      "rootUri": "file:///Volumes/ExternalDrive/fvm/versions/3.44.0/packages/flutter",
+      "rootUri": "file:///Volumes/ExternalDrive/fvm/versions/3.47.2/packages/flutter",
       "packageUri": "lib/",
-      "languageVersion": "3.10"
+      "languageVersion": "3.11"
     },
     {
       "name": "flutter_lints",
@@ -99,15 +99,15 @@
     },
     {
       "name": "flutter_test",
-      "rootUri": "file:///Volumes/ExternalDrive/fvm/versions/3.44.0/packages/flutter_test",
+      "rootUri": "file:///Volumes/ExternalDrive/fvm/versions/3.47.2/packages/flutter_test",
       "packageUri": "lib/",
-      "languageVersion": "3.10"
+      "languageVersion": "3.11"
     },
     {
       "name": "flutter_web_plugins",
-      "rootUri": "file:///Volumes/ExternalDrive/fvm/versions/3.44.0/packages/flutter_web_plugins",
+      "rootUri": "file:///Volumes/ExternalDrive/fvm/versions/3.47.2/packages/flutter_web_plugins",
       "packageUri": "lib/",
-      "languageVersion": "3.10"
+      "languageVersion": "3.11"
     },
     {
       "name": "hooks",
@@ -194,10 +194,16 @@
       "languageVersion": "3.4"
     },
     {
-      "name": "matcher",
-      "rootUri": "file:///Users/sukuna/.pub-cache/hosted/pub.dev/matcher-0.12.19",
+      "name": "lucide_icons_flutter",
+      "rootUri": "file:///Users/sukuna/.pub-cache/hosted/pub.dev/lucide_icons_flutter-4.0.5",
       "packageUri": "lib/",
-      "languageVersion": "3.7"
+      "languageVersion": "3.0"
+    },
+    {
+      "name": "matcher",
+      "rootUri": "file:///Users/sukuna/.pub-cache/hosted/pub.dev/matcher-0.12.20",
+      "packageUri": "lib/",
+      "languageVersion": "3.10"
     },
     {
       "name": "material_color_utilities",
@@ -213,7 +219,7 @@
     },
     {
       "name": "meta",
-      "rootUri": "file:///Users/sukuna/.pub-cache/hosted/pub.dev/meta-1.18.0",
+      "rootUri": "file:///Users/sukuna/.pub-cache/hosted/pub.dev/meta-1.19.0",
       "packageUri": "lib/",
       "languageVersion": "3.5"
     },
@@ -278,6 +284,42 @@
       "languageVersion": "3.2"
     },
     {
+      "name": "permission_handler",
+      "rootUri": "file:///Users/sukuna/.pub-cache/hosted/pub.dev/permission_handler-12.0.3",
+      "packageUri": "lib/",
+      "languageVersion": "3.5"
+    },
+    {
+      "name": "permission_handler_android",
+      "rootUri": "file:///Users/sukuna/.pub-cache/hosted/pub.dev/permission_handler_android-13.0.1",
+      "packageUri": "lib/",
+      "languageVersion": "3.5"
+    },
+    {
+      "name": "permission_handler_apple",
+      "rootUri": "file:///Users/sukuna/.pub-cache/hosted/pub.dev/permission_handler_apple-9.7.0",
+      "packageUri": "lib/",
+      "languageVersion": "3.12"
+    },
+    {
+      "name": "permission_handler_html",
+      "rootUri": "file:///Users/sukuna/.pub-cache/hosted/pub.dev/permission_handler_html-0.1.5",
+      "packageUri": "lib/",
+      "languageVersion": "3.12"
+    },
+    {
+      "name": "permission_handler_platform_interface",
+      "rootUri": "file:///Users/sukuna/.pub-cache/hosted/pub.dev/permission_handler_platform_interface-4.5.0",
+      "packageUri": "lib/",
+      "languageVersion": "3.12"
+    },
+    {
+      "name": "permission_handler_windows",
+      "rootUri": "file:///Users/sukuna/.pub-cache/hosted/pub.dev/permission_handler_windows-0.2.8",
+      "packageUri": "lib/",
+      "languageVersion": "3.12"
+    },
+    {
       "name": "petitparser",
       "rootUri": "file:///Users/sukuna/.pub-cache/hosted/pub.dev/petitparser-7.0.2",
       "packageUri": "lib/",
@@ -315,9 +357,9 @@
     },
     {
       "name": "sky_engine",
-      "rootUri": "file:///Volumes/ExternalDrive/fvm/versions/3.44.0/bin/cache/pkg/sky_engine",
+      "rootUri": "file:///Volumes/ExternalDrive/fvm/versions/3.47.2/bin/cache/pkg/sky_engine",
       "packageUri": "lib/",
-      "languageVersion": "3.10"
+      "languageVersion": "3.11"
     },
     {
       "name": "source_span",
@@ -357,9 +399,9 @@
     },
     {
       "name": "test_api",
-      "rootUri": "file:///Users/sukuna/.pub-cache/hosted/pub.dev/test_api-0.7.11",
+      "rootUri": "file:///Users/sukuna/.pub-cache/hosted/pub.dev/test_api-0.7.12",
       "packageUri": "lib/",
-      "languageVersion": "3.7"
+      "languageVersion": "3.10"
     },
     {
       "name": "typed_data",
@@ -393,9 +435,9 @@
     },
     {
       "name": "vector_math",
-      "rootUri": "file:///Users/sukuna/.pub-cache/hosted/pub.dev/vector_math-2.2.0",
+      "rootUri": "file:///Users/sukuna/.pub-cache/hosted/pub.dev/vector_math-2.4.4",
       "packageUri": "lib/",
-      "languageVersion": "3.1"
+      "languageVersion": "3.10"
     },
     {
       "name": "video_player",
@@ -465,8 +507,8 @@
     }
   ],
   "generator": "pub",
-  "generatorVersion": "3.12.0",
-  "flutterRoot": "file:///Volumes/ExternalDrive/fvm/versions/3.44.0",
-  "flutterVersion": "3.44.0",
+  "generatorVersion": "3.13.2",
+  "flutterRoot": "file:///Volumes/ExternalDrive/fvm/versions/3.47.2",
+  "flutterVersion": "3.47.2",
   "pubCache": "file:///Users/sukuna/.pub-cache"
 }

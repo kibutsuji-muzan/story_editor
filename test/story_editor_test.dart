@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:story_editor/extensions/matrix_extension.dart';
 import 'package:story_editor/story_editor.dart';
-import 'package:vector_math/vector_math_64.dart';
 
 void main() {
   test('TransformData initialization', () {
@@ -13,8 +12,20 @@ void main() {
     expect(transform.matrix.isIdentity(), isTrue);
   });
 
-  test('PluginRegistry deserializes built-in layers', () {
+  test('PluginRegistry deserializes built-in layers and opt-in TimerPlugin', () {
     final registry = PluginRegistry.builtIn();
+    expect(registry.pluginForId('timer'), isNull);
+
+    final countdown = registry.fromJson({
+      'widget': 'countdown',
+      'key': 'cd_1',
+      'title': 'Launch',
+      'position': TransformData().toList(),
+    });
+    expect(countdown, isA<CountdownLayer>());
+    expect(countdown?.id, 'cd_1');
+
+    registry.register(const TimerPlugin());
     final layer = registry.fromJson({
       'widget': 'timer',
       'key': 'timer_1',
@@ -61,9 +72,9 @@ void main() {
 
   test('Matrix4Extension copyWithScaleAndTranslation helper', () {
     final matrix = Matrix4.identity()
-      ..translate(10.0, 20.0)
+      ..translateByDouble(10.0, 20.0, 0.0, 1.0)
       ..rotateZ(0.5)
-      ..scale(2.0, 3.0);
+      ..scaleByDouble(2.0, 3.0, 1.0, 1.0);
 
     final modified = matrix.copyWithScaleAndTranslation(
       targetScaleX: 0.5,

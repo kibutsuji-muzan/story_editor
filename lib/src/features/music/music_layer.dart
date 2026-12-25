@@ -6,6 +6,8 @@ class MusicLayer extends EditorLayer {
   final String title;
   final String thumbnail;
   final String subtitle;
+  final int startMs;
+  final int durationMs;
 
   MusicLayer({
     required super.id,
@@ -14,6 +16,8 @@ class MusicLayer extends EditorLayer {
     required this.title,
     required this.thumbnail,
     required this.subtitle,
+    this.startMs = 0,
+    this.durationMs = 30000,
   }) : super(type: LayerType.music);
 
   @override
@@ -24,6 +28,8 @@ class MusicLayer extends EditorLayer {
     String? title,
     String? thumbnail,
     String? subtitle,
+    int? startMs,
+    int? durationMs,
   }) {
     return MusicLayer(
       id: id ?? this.id,
@@ -32,6 +38,8 @@ class MusicLayer extends EditorLayer {
       title: title ?? this.title,
       thumbnail: thumbnail ?? this.thumbnail,
       subtitle: subtitle ?? this.subtitle,
+      startMs: startMs ?? this.startMs,
+      durationMs: durationMs ?? this.durationMs,
     );
   }
 
@@ -44,6 +52,8 @@ class MusicLayer extends EditorLayer {
       'title': title,
       'thumbnail': thumbnail,
       'subtitle': subtitle,
+      'start_ms': startMs,
+      'duration_ms': durationMs,
       'position': transform.toList(),
     };
   }
@@ -58,6 +68,8 @@ class MusicLayer extends EditorLayer {
       title: json['title']?.toString() ?? '',
       thumbnail: json['thumbnail']?.toString() ?? '',
       subtitle: json['subtitle']?.toString() ?? '',
+      startMs: (json['start_ms'] as num?)?.toInt() ?? 0,
+      durationMs: (json['duration_ms'] as num?)?.toInt() ?? 30000,
     );
   }
 }

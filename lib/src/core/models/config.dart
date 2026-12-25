@@ -22,9 +22,23 @@ class StoryColor extends StoryConfig {
 
 TextStyle _buildStyle(TextStyle style) => style;
 
+/// Controls how widgets and plugins are displayed inside the Widgets sheet.
+enum WidgetDisplayStyle {
+  /// Renders each plugin's live/scaled widget UI preview (default).
+  preview,
+
+  /// Renders compact pill chips with an icon and label.
+  labelWithIcon,
+}
+
 class StoryEditorConfig {
   final List<StoryFont> fonts;
   final List<StoryColor> colors;
+  /// Optional default UI font override. Falls back to the host app's custom
+  /// ThemeData font if set, otherwise bundled `Inter`.
+  final String? defaultFontFamily;
+  /// How widgets and plugins render in `AssetsBrowserSheet`.
+  final WidgetDisplayStyle widgetDisplayStyle;
   final int maxLayersCount;
   final double minFontSize;
   final double maxFontSize;
@@ -42,6 +56,8 @@ class StoryEditorConfig {
   const StoryEditorConfig({
     this.fonts = defaultFonts,
     this.colors = defaultColors,
+    this.defaultFontFamily,
+    this.widgetDisplayStyle = WidgetDisplayStyle.preview,
     this.maxLayersCount = 20,
     this.minFontSize = 12.0,
     this.maxFontSize = 100.0,
@@ -56,10 +72,33 @@ class StoryEditorConfig {
   });
 
   static StoryEditorConfig _instance = const StoryEditorConfig();
+  static Map<String, StoryFont>? _fontCache;
+  static Map<int, int>? _colorIndexCache;
 
   static StoryEditorConfig get instance => _instance;
 
-  static set instance(StoryEditorConfig config) => _instance = config;
+  static set instance(StoryEditorConfig config) {
+    _instance = config;
+    _fontCache = null;
+    _colorIndexCache = null;
+  }
+
+  /// O(1) cached font lookup by name.
+  static StoryFont? findFont(String name) {
+    final cache = _fontCache ??= {
+      for (final f in _instance.fonts) f.name: f,
+    };
+    return cache[name];
+  }
+
+  /// O(1) cached color index lookup by ARGB value.
+  static int findColorIndex(int argb) {
+    final cache = _colorIndexCache ??= {
+      for (int i = 0; i < _instance.colors.length; i++)
+        _instance.colors[i].color.toARGB32(): i,
+    };
+    return cache[argb] ?? -1;
+  }
 
   static const List<StoryColor> defaultColors = [
     StoryColor(name: 'White', color: Colors.white),

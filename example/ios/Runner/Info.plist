@@ -26,6 +26,14 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Camera access is required to capture photos and videos for stories.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Microphone access is required to record audio with story videos.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Photo library access is required to pick media and save stories.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Location access is required to tag your current place on stories.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

@@ -1,6 +1,22 @@
 import 'transform_data.dart';
 
-enum LayerType { text, image, sticker, timer, polls, music }
+enum LayerType {
+  text,
+  image,
+  sticker,
+  timer,
+  polls,
+  music,
+  drawing,
+  location,
+  link,
+  dateTime,
+  question,
+  emojiSlider,
+  countdown,
+  reaction,
+  custom,
+}
 
 abstract class EditorLayer {
   final String id;

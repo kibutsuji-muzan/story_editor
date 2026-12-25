@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class LayerControls extends StatelessWidget {
   final VoidCallback onDelete;
@@ -16,12 +17,12 @@ class LayerControls extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         IconButton(
-          icon: const Icon(Icons.delete_rounded, color: Colors.redAccent),
+          icon: const Icon(LucideIcons.trash2, color: Colors.redAccent),
           onPressed: onDelete,
         ),
         const SizedBox(width: 8),
         IconButton(
-          icon: const Icon(Icons.flip_to_front_rounded, color: Colors.white),
+          icon: const Icon(LucideIcons.bringToFront, color: Colors.white),
           onPressed: onBringToFront,
         ),
       ],

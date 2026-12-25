@@ -21,6 +21,15 @@ class TransformData {
     return storage;
   }
 
+  Map<String, dynamic> toJson() => {'matrix': toList()};
+
+  factory TransformData.fromJson(Map<String, dynamic> json) {
+    if (json['matrix'] != null && json['matrix'] is List) {
+      return TransformData.fromList(json['matrix'] as List);
+    }
+    return TransformData();
+  }
+
   TransformData copyWith({Matrix4? matrix}) {
     return TransformData(matrix: matrix ?? this.matrix.clone());
   }

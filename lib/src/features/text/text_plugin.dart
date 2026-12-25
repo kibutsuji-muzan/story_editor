@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:story_editor/src/features/text/text_editor_sheet.dart';
 
 import '../../core/controllers/story_editor_controller.dart';
 import '../../core/models/editor_layer.dart';
 import '../../core/services/dismissable_overlay.dart';
-import '../../core/utils/layer_utils.dart';
 import 'text_layer.dart';
 import 'text_layer_widget.dart' show TextLayerWidget;
 import '../../plugins/editor_plugin.dart';
 
 class TextPlugin extends EditorPlugin {
-  const TextPlugin() : super(id: 'text', name: 'Text', icon: Icons.text_fields);
+  const TextPlugin() : super(id: 'text', name: 'Text', icon: LucideIcons.type);
 
   @override
   Set<LayerType> get supportedLayerTypes => const {LayerType.text};
@@ -40,7 +40,7 @@ class TextPlugin extends EditorPlugin {
       context,
       PageRouteBuilder(
         opaque: false,
-        pageBuilder: (_, __, ___) {
+        pageBuilder: (_, _, _) {
           return StoryEditorOverlay(child: TextEditorSheet(controller: controller));
         },
       ),

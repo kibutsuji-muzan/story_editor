@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'story_design_tokens.dart';
 
 class EditorTheme {
   final Color backgroundColor;
@@ -6,8 +7,8 @@ class EditorTheme {
   final Color accentColor;
 
   const EditorTheme({
-    this.backgroundColor = Colors.black,
-    this.primaryColor = Colors.blue,
-    this.accentColor = Colors.blueAccent,
+    this.backgroundColor = StoryDesignTokens.obsidian,
+    this.primaryColor = StoryDesignTokens.azure,
+    this.accentColor = StoryDesignTokens.azureGlow,
   });
 }

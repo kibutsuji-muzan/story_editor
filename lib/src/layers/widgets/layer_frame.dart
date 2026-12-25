@@ -1,32 +1,36 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:matrix_gesture_detector/matrix_gesture_detector.dart';
 import 'package:story_editor/story_editor.dart';
 import '../../../extensions/matrix_extension.dart';
 
 class LayerFrame extends StatefulWidget {
   final EditorLayer layer;
   final Widget child;
+  final bool readOnly;
 
-  const LayerFrame({super.key, required this.layer, required this.child});
+  const LayerFrame({
+    super.key,
+    required this.layer,
+    required this.child,
+    this.readOnly = false,
+  });
 
   @override
   State<LayerFrame> createState() => _LayerFrameState();
 }
 
 class _LayerFrameState extends State<LayerFrame>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late ValueNotifier<Matrix4> _matrixNotifier;
   Ticker? _ticker;
-  Matrix4? _gestureMatrix;
-  bool _isSnapped = false;
-
-  /// The gesture offset recorded at the exact moment the widget snapped.
-  /// Used to measure how far the user's finger has traveled *since* snapping,
-  /// so we can decide when to "snap out" based on real cursor displacement.
-  Offset? _snapOriginOffset;
-
-  // ── Lifecycle ──────────────────────────────────────────────────────────
+  bool _isDragging = false;
+  Offset _startFocalPoint = Offset.zero;
+  Offset _parentGlobalCenter = Offset.zero;
+  double _startTx = 0.0;
+  double _startTy = 0.0;
+  double _startScale = 1.0;
+  double _startRotation = 0.0;
 
   @override
   void initState() {
@@ -37,7 +41,8 @@ class _LayerFrameState extends State<LayerFrame>
   @override
   void didUpdateWidget(covariant LayerFrame oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.layer.transform.matrix != widget.layer.transform.matrix) {
+    if (!_isDragging &&
+        oldWidget.layer.transform.matrix != widget.layer.transform.matrix) {
       _matrixNotifier.value = widget.layer.transform.matrix;
     }
   }
@@ -49,30 +54,22 @@ class _LayerFrameState extends State<LayerFrame>
     super.dispose();
   }
 
-  // ── Helpers ────────────────────────────────────────────────────────────
-
-  /// Computes the trash-zone center offset for the current context.
-  Offset _trashCenter() {
-    final viewportSize = LayerFrameMetrics.viewportSizeFor(context);
-    return LayerFrameMetrics.centerOffsetForViewport(context, viewportSize);
+  Matrix4 _composeCentered({
+    required double tx,
+    required double ty,
+    required double scale,
+    required double rotation,
+  }) {
+    // T(tx, ty) * R(rotation) * S(scale) inside Transform(alignment: Alignment.center)
+    // guarantees scaling and rotation happen strictly around the element's own center.
+    return Matrix4.identity()
+      ..setTranslationRaw(tx, ty, 0.0)
+      ..rotateZ(rotation)
+      ..scaleByDouble(scale, scale, 1.0, 1.0);
   }
 
-  /// Returns the distance from [layerOffset] to the trash-zone center.
-  double _distanceToTrash(Offset layerOffset) {
-    return LayerFrameMetrics.distanceToCenter(layerOffset, _trashCenter());
-  }
-
-  /// Resets snap state to the default un-snapped values.
-  void _resetSnapState() {
-    setState(() {
-      _isSnapped = false;
-      _snapOriginOffset = null;
-    });
-  }
-
-  /// Animates the layer's visual position smoothly toward [target].
   void _animateToOffset(Offset target) {
-    _ticker?.stop();
+    _stopTicker();
     _ticker = createTicker((elapsed) {
       final current = _matrixNotifier.value.offset;
       final next = Offset.lerp(
@@ -80,82 +77,144 @@ class _LayerFrameState extends State<LayerFrame>
         target,
         LayerFrameMetrics.animationLerpFactor,
       )!;
-
-      _matrixNotifier.value.setTranslationRaw(next.dx, next.dy, 0);
-
-      if ((next - target).distance <
-          LayerFrameMetrics.animationSettleThreshold) {
-        _matrixNotifier.value.setTranslationRaw(target.dx, target.dy, 0);
-        _ticker?.stop();
+      final updated = _matrixNotifier.value.clone()
+        ..setTranslationRaw(next.dx, next.dy, 0);
+      _matrixNotifier.value = updated;
+      if ((next - target).distance < LayerFrameMetrics.animationSettleThreshold) {
+        final settled = _matrixNotifier.value.clone()
+          ..setTranslationRaw(target.dx, target.dy, 0);
+        _matrixNotifier.value = settled;
+        _stopTicker();
       }
     });
     _ticker?.start();
   }
 
-  /// Stops any running ticker animation.
-  void _stopTicker() => _ticker?.stop();
+  void _stopTicker() {
+    _ticker?.stop();
+    _ticker?.dispose();
+    _ticker = null;
+  }
 
-  // ── Build ──────────────────────────────────────────────────────────────
+  void _onScaleStart(ScaleStartDetails details, StoryEditorController controller) {
+    controller.bringLayerToFront(widget.layer.id, select: true);
+    _stopTicker();
+
+    final s = _matrixNotifier.value.storage;
+    _startTx = s[12];
+    _startTy = s[13];
+    _startScale = math.sqrt(s[0] * s[0] + s[1] * s[1]);
+    if (_startScale <= 0.0001) _startScale = 1.0;
+    _startRotation = math.atan2(s[1], s[0]);
+    _startFocalPoint = details.focalPoint;
+    final parent = context.findRenderObject()?.parent;
+    _parentGlobalCenter = (parent is RenderBox && parent.hasSize)
+        ? parent.localToGlobal(parent.size.center(Offset.zero))
+        : (details.focalPoint - Offset(_startTx, _startTy));
+    _isDragging = true;
+
+    controller.trashCan.startDrag();
+  }
+
+  void _onScaleUpdate(ScaleUpdateDetails details, StoryEditorController controller) {
+    if (!_isDragging) return;
+    final delta = details.focalPoint - _startFocalPoint;
+    final tx = _startTx + delta.dx;
+    final ty = _startTy + delta.dy;
+    final scale = math.max(0.001, _startScale * details.scale);
+    final rotation = _startRotation + details.rotation;
+
+    final nextMatrix = _composeCentered(
+      tx: tx,
+      ty: ty,
+      scale: scale,
+      rotation: rotation,
+    );
+    final trashCan = controller.trashCan;
+    final pointerGlobal = details.focalPoint;
+    // With Transform(alignment: Alignment.center), the layer's true global center
+    // is always parentCenter + (tx, ty) regardless of scale or rotation.
+    final layerCenterGlobal = _parentGlobalCenter + Offset(tx, ty);
+
+    if (trashCan.isSnapped) {
+      if (trashCan.checkSnapOut(pointerGlobal)) {
+        _stopTicker();
+        _matrixNotifier.value = nextMatrix;
+        controller.updateLayerTransform(widget.layer.id, nextMatrix);
+      }
+    } else {
+      _stopTicker();
+      _matrixNotifier.value = nextMatrix;
+      controller.updateLayerTransform(widget.layer.id, nextMatrix);
+      if (trashCan.updateDragPositionWithPointer(
+        layerCenterGlobal: layerCenterGlobal,
+        pointerGlobal: pointerGlobal,
+        context: context,
+      )) {
+        final zone = trashCan.resolveDeleteZone(context);
+        _animateToOffset(zone.center - _parentGlobalCenter);
+      }
+    }
+  }
+
+  void _onScaleEnd(ScaleEndDetails details, StoryEditorController controller) {
+    if (controller.trashCan.isSnapped) {
+      controller.removeLayer(widget.layer.id);
+    } else {
+      controller.commitTransformHistory();
+      controller.deselect();
+    }
+    _isDragging = false;
+    controller.trashCan.endDrag();
+  }
 
   @override
   Widget build(BuildContext context) {
+    if (widget.readOnly) {
+      return AnimatedBuilder(
+        animation: _matrixNotifier,
+        builder: (context, child) {
+          return Transform(
+            alignment: Alignment.center,
+            transform: _matrixNotifier.value,
+            child: child,
+          );
+        },
+        child: widget.child,
+      );
+    }
+
     final controller = StoryEditorScope.of(context, listen: false);
 
-    final gestureDetector = MatrixGestureDetector(
-      onMatrixUpdate: (m, tm, sm, rm) {
-        _gestureMatrix ??= _matrixNotifier.value.clone();
-
-        // Always compose the full gesture so _gestureMatrix tracks the true
-        // position of the user's finger, even while the *visual* matrix is
-        // frozen.
-        _gestureMatrix = MatrixGestureDetector.compose(
-          _gestureMatrix!,
-          tm,
-          sm,
-          rm,
-        );
-
-        if (_isSnapped) {
-          _handleSnappedUpdate(controller);
-        } else {
-          _handleNormalUpdate(controller);
-        }
-      },
-      onScaleStart: () {
-        if (_gestureMatrix != null) return;
-        controller.selectLayer(widget.layer.id);
-        _stopTicker();
-        _gestureMatrix = _matrixNotifier.value.clone();
-        _resetSnapState();
-      },
-      onScaleEnd: () {
-        final distance = _distanceToTrash(_matrixNotifier.value.offset);
-
-        if (distance <= LayerFrameMetrics.deleteRadius) {
-          controller.removeLayer(widget.layer.id);
-        } else {
-          controller.commitTransformHistory();
-          controller.deselect();
-        }
-        _gestureMatrix = null;
-        _resetSnapState();
-      },
-      child: AnimatedScale(
-        duration: LayerFrameMetrics.scaleAnimationDuration,
-        scale: _isSnapped ? LayerFrameMetrics.snappedScale : 1.0,
-        child: Container(
-          padding: const EdgeInsets.all(LayerFrameMetrics.framePadding),
-          decoration: BoxDecoration(
-            border: Border.all(
-              color: Colors.transparent,
-              width: LayerFrameMetrics.frameBorderWidth,
+    // Hit-test only the element's own bounds (no surrounding padding or border box).
+    final gestureDetector = GestureDetector(
+      behavior: HitTestBehavior.deferToChild,
+      onTap: () => controller.bringLayerToFront(widget.layer.id, select: true),
+      onScaleStart: (details) => _onScaleStart(details, controller),
+      onScaleUpdate: (details) => _onScaleUpdate(details, controller),
+      onScaleEnd: (details) => _onScaleEnd(details, controller),
+      child: ListenableBuilder(
+        listenable: controller.trashCan,
+        builder: (context, _) {
+          final isSelected = controller.selectedLayerId == widget.layer.id &&
+              widget.layer.type != LayerType.drawing;
+          final isSnapped = controller.trashCan.isSnapped && isSelected;
+          // Keep snapped scale at 0.3x for normal layers, and shrink oversized layers into the bin.
+          final targetSnappedScale = (LayerFrameMetrics.snappedScale /
+                  math.max(1.0, _startScale * 0.65))
+              .clamp(0.05, LayerFrameMetrics.snappedScale);
+          return AnimatedScale(
+            duration: LayerFrameMetrics.scaleAnimationDuration,
+            curve: StoryDesignTokens.curveStandard,
+            scale: isSnapped ? targetSnappedScale : 1.0,
+            child: AnimatedRotation(
+              duration: StoryDesignTokens.motionMicro,
+              curve: StoryDesignTokens.curveStandard,
+              turns: isSnapped ? -0.018 : 0.0,
+              child: widget.child,
             ),
-            borderRadius: BorderRadius.circular(
-              LayerFrameMetrics.frameBorderRadius,
-            ),
-          ),
-          child: widget.child,
-        ),
+          );
+        },
       ),
     );
 
@@ -170,49 +229,5 @@ class _LayerFrameState extends State<LayerFrame>
       },
       child: gestureDetector,
     );
-  }
-
-  // ── Gesture state handlers ─────────────────────────────────────────────
-
-  /// Handles gesture updates while the layer is snapped to the trash zone.
-  /// The visual matrix stays frozen; we only track cursor travel to decide
-  /// when to "snap out".
-  void _handleSnappedUpdate(StoryEditorController controller) {
-    final cursorOffset = _gestureMatrix!.offset;
-    final cursorTravel = (cursorOffset - _snapOriginOffset!).distance;
-
-    if (cursorTravel > LayerFrameMetrics.snapOutThreshold) {
-      // ── SNAP OUT ──
-      // User dragged far enough — restore the live gesture matrix.
-      _resetSnapState();
-      _stopTicker();
-      _matrixNotifier.value = _gestureMatrix!;
-      controller.updateLayerTransform(widget.layer.id, _gestureMatrix!);
-    }
-  }
-
-  /// Handles gesture updates in the normal (un-snapped) dragging state.
-  /// Forwards the composed matrix to the visual layer and checks whether
-  /// the layer has entered the trash zone.
-  void _handleNormalUpdate(StoryEditorController controller) {
-    _stopTicker();
-    _matrixNotifier.value = _gestureMatrix!;
-    controller.updateLayerTransform(widget.layer.id, _gestureMatrix!);
-
-    final trashCenter = _trashCenter();
-    final distance = LayerFrameMetrics.distanceToCenter(
-      _gestureMatrix!.offset,
-      trashCenter,
-    );
-
-    if (distance <= LayerFrameMetrics.snapInRadius) {
-      // ── SNAP IN ──
-      _gestureMatrix!.setTranslationRaw(trashCenter.dx, trashCenter.dy, 0);
-      setState(() {
-        _isSnapped = true;
-        _snapOriginOffset = _gestureMatrix!.offset;
-      });
-      _animateToOffset(trashCenter);
-    }
   }
 }

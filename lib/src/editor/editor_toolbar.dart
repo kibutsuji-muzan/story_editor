@@ -1,187 +1,151 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:story_editor/story_editor.dart';
 
-class EditorToolbar extends StatefulWidget {
+/// Minimal top HUD matching Penpot boards `01 · Editor (Collapsed)` & `02 · Expanded Rail`:
+/// - Left: Back circle (`<`) + conditional Undo/Redo capsule (hidden until history exists)
+/// - Center: Floating Now Playing frosted pill when a MusicLayer is attached
+class EditorToolbar extends StatelessWidget {
   final VoidCallback? onTapClose;
+  final VoidCallback? onTapText;
   final ToolbarTheme? theme;
+  final PluginRegistry? pluginRegistry;
 
-  const EditorToolbar({super.key, this.onTapClose, this.theme});
-
-  @override
-  State<EditorToolbar> createState() => _EditorToolbarState();
-}
-
-class _EditorToolbarState extends State<EditorToolbar> {
-  final pluginRegistry = PluginRegistry.instance;
-  bool showAllTools = false;
-  late final ScrollController _scrollController;
-
-  ToolbarTheme get theme => widget.theme ?? const ToolbarTheme();
-
-  @override
-  void initState() {
-    super.initState();
-    _scrollController = ScrollController();
-  }
-
-  @override
-  void dispose() {
-    _scrollController.dispose();
-    super.dispose();
-  }
+  const EditorToolbar({
+    super.key,
+    this.onTapClose,
+    this.onTapText,
+    this.theme,
+    this.pluginRegistry,
+  });
 
   @override
   Widget build(BuildContext context) {
     final controller = StoryEditorScope.of(context);
     final canUndo = controller.history.canUndo;
     final canRedo = controller.history.canRedo;
-    final enabledPlugins = pluginRegistry.plugins.where((plugin) {
-      final config = StoryEditorConfig.instance;
-      switch (plugin.id) {
-        case 'text':
-          return config.enableText;
-        case 'image':
-          return config.enableImage;
-        case 'sticker':
-          return config.enableSticker;
-        case 'timer':
-          return config.enableTimer;
-        case 'polls':
-          return config.enablePolls;
-        case 'music':
-          return config.enableMusic;
-        default:
-          return true;
-      }
-    }).toList();
+    final musicLayer = controller.layers.whereType<MusicLayer>().lastOrNull;
 
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Close Button
-        _buildIconButton(
-          icon: Icons.close_rounded,
-          onPressed:
-              widget.onTapClose ?? () => Navigator.of(context).maybePop(),
+        GlassCircleButton(
+          icon: LucideIcons.chevronLeft,
           tooltip: 'Close',
-          color: theme.activeIconColor,
+          size: 44,
+          iconSize: 21,
+          onPressed: onTapClose ?? () => Navigator.of(context).maybePop(),
         ),
-        // Actions
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            //Undo
-            _buildIconButton(
-              icon: Icons.undo_rounded,
-              onPressed: canUndo ? controller.undo : null,
-              color: canUndo ? theme.activeIconColor : theme.inactiveIconColor,
+        if (canUndo || canRedo) ...[
+          const SizedBox(width: 8),
+          if (canUndo && !canRedo)
+            GlassCircleButton(
+              icon: LucideIcons.undo2,
               tooltip: 'Undo',
-            ),
-            // Redo
-            _buildIconButton(
-              icon: Icons.redo_rounded,
-              onPressed: canRedo ? controller.redo : null,
-              color: canRedo ? theme.activeIconColor : theme.inactiveIconColor,
+              size: 44,
+              iconSize: 18,
+              onPressed: controller.undo,
+            )
+          else if (!canUndo && canRedo)
+            GlassCircleButton(
+              icon: LucideIcons.redo2,
               tooltip: 'Redo',
+              size: 44,
+              iconSize: 18,
+              onPressed: controller.redo,
+            )
+          else
+            LiquidGlassSurface(
+              tier: GlassTier.regular,
+              borderRadius: StoryDesignTokens.radiusPill,
+              height: 44,
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: 'Undo',
+                    constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                    padding: EdgeInsets.zero,
+                    icon: const Icon(
+                      LucideIcons.undo2,
+                      size: 18,
+                      color: StoryDesignTokens.inkPrimary,
+                    ),
+                    onPressed: controller.undo,
+                  ),
+                  IconButton(
+                    tooltip: 'Redo',
+                    constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                    padding: EdgeInsets.zero,
+                    icon: const Icon(
+                      LucideIcons.redo2,
+                      size: 18,
+                      color: StoryDesignTokens.inkPrimary,
+                    ),
+                    onPressed: controller.redo,
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(width: 8),
-            Column(
-              children: [
-                _buildBackDropFilter(
-                  child: SingleChildScrollView(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        for (int i = 0; i < enabledPlugins.length; i++)
-                          if (i < 5 || showAllTools)
-                            _buildIconButton(
-                              icon: enabledPlugins[i].icon,
-                              onPressed: () => enabledPlugins[i].onTap(
-                                context,
-                                controller,
-                              ),
-                              tooltip: enabledPlugins[i].name,
-                              color: theme.activeIconColor,
+        ],
+
+        // Floating Now Playing audio pill (matches Penpot board 01)
+        Expanded(
+          child: musicLayer != null && !canUndo && !canRedo
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: LiquidGlassSurface(
+                      tier: GlassTier.regular,
+                      borderRadius: StoryDesignTokens.radiusPill,
+                      height: 40,
+                      padding: const EdgeInsets.only(left: 12, right: 8),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            LucideIcons.music,
+                            size: 14,
+                            color: StoryDesignTokens.inkPrimary,
+                          ),
+                          const SizedBox(width: 7),
+                          Flexible(
+                            child: Text(
+                              musicLayer.subtitle.isNotEmpty
+                                  ? '${musicLayer.title} · ${musicLayer.subtitle}'
+                                  : (musicLayer.title.isEmpty ? 'Music' : musicLayer.title),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: StoryDesignTokens.uiStyle(12.5, weight: FontWeight.w600),
                             ),
-                      ],
+                          ),
+                          const SizedBox(width: 8),
+                          GestureDetector(
+                            onTap: () => controller.removeLayer(musicLayer.id),
+                            child: Container(
+                              width: 22,
+                              height: 22,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.16),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                LucideIcons.x,
+                                size: 12,
+                                color: StoryDesignTokens.inkPrimary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-                if (enabledPlugins.length > 5)
-                  _buildIconButton(
-                    size: Size(theme.buttonSize.width, 20),
-                    icon: showAllTools
-                        ? Icons.keyboard_arrow_up_rounded
-                        : Icons.keyboard_arrow_down_rounded,
-                    onPressed: () =>
-                        setState(() => showAllTools = !showAllTools),
-                    color: theme.activeIconColor,
-                  ),
-              ],
-            ),
-          ],
+                )
+              : const SizedBox.shrink(),
         ),
+        // Reserve right-edge space so the floating vertical rail never collides.
+        const SizedBox(width: 58),
       ],
-    );
-  }
-
-  Widget _buildBackDropFilter({required Widget child}) {
-    return ClipRRect(
-      borderRadius: theme.barBorderRadius,
-      child: AnimatedSize(
-        alignment: Alignment.topCenter,
-        duration: theme.animationDuration,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(
-            sigmaX: theme.blurSigma,
-            sigmaY: theme.blurSigma,
-          ),
-          child: Container(
-            constraints: BoxConstraints(
-              maxHeight: context.screenHeight * theme.barMaxHeightFactor,
-            ),
-            // padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 0),
-            decoration: BoxDecoration(
-              color: theme.barColor,
-              borderRadius: theme.barBorderRadius,
-            ),
-            child: child,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildIconButton({
-    Size? size,
-    required IconData icon,
-    required VoidCallback? onPressed,
-    required Color color,
-    String? tooltip,
-  }) {
-    final effectiveSize = size ?? theme.buttonSize;
-    return Container(
-      width: effectiveSize.width,
-      height: effectiveSize.height,
-      margin: theme.buttonMargin,
-      child: IconButton(
-        style: IconButton.styleFrom(
-          elevation: theme.buttonElevation,
-          shadowColor: color,
-          padding: EdgeInsets.all(0),
-          hoverColor: theme.buttonHoverColor,
-          backgroundColor: theme.buttonBackgroundColor,
-          highlightColor: theme.buttonHighlightColor,
-          disabledBackgroundColor: theme.buttonDisabledBackgroundColor,
-          minimumSize: effectiveSize,
-        ),
-        icon: Icon(icon, color: color, size: theme.iconSize),
-        onPressed: onPressed,
-        tooltip: tooltip,
-      ),
     );
   }
 }

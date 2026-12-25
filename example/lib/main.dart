@@ -1,65 +1,140 @@
 import 'package:flutter/material.dart';
 import 'package:story_editor/story_editor.dart';
+import 'services/device_camera_service.dart';
+import 'services/geolocator_location_fetcher.dart';
+import 'services/image_picker_gallery_service.dart';
 
 void main() {
-  runApp(const MyApp());
+  runApp(const StoryEditorDemoApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class StoryEditorDemoApp extends StatelessWidget {
+  const StoryEditorDemoApp({super.key});
 
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Demo',
+      title: 'Modular Story Editor',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple)),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      theme: ThemeData.dark().copyWith(
+        scaffoldBackgroundColor: StoryDesignTokens.obsidian,
+        colorScheme: const ColorScheme.dark(
+          primary: StoryDesignTokens.azure,
+          secondary: StoryDesignTokens.azureGlow,
+          surface: StoryDesignTokens.carbon,
+          error: StoryDesignTokens.danger,
+        ),
+      ),
+      home: const StoryEditorDemoPage(),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  final String title;
+class StoryEditorDemoPage extends StatefulWidget {
+  const StoryEditorDemoPage({super.key});
 
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  State<StoryEditorDemoPage> createState() => _StoryEditorDemoPageState();
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  final StoryEditorController _controller = StoryEditorController(
-    initialState: const EditorState(
-      background: AssetMediaSource('assets/img.jpg', type: MediaType.image),
-    ),
-  );
+class _StoryEditorDemoPageState extends State<StoryEditorDemoPage> {
+  late final StoryEditorController _controller;
+  late final CameraController _cameraController;
+  late final ImagePickerGalleryService _galleryService;
+  Map<StoryPermission, StoryPermissionStatus>? _permStatuses;
+  bool _cameraFirst = true;
+  bool _bypassPermissions = false;
+
   @override
   void initState() {
+    super.initState();
+
+    // 1. Configure default editor palette and fonts
     StoryEditorConfig.instance = StoryEditorConfig(
       colors: defaultColors,
       fonts: defaultFonts,
     );
-    super.initState();
+
+    _controller = StoryEditorController();
+    _galleryService = ImagePickerGalleryService();
+    _cameraController = CameraController(service: DeviceCameraService());
+
+    // Wire host-side services cleanly without bloating core SDK dependencies.
+    ImagePlugin.galleryService = _galleryService;
+    LocationPlugin.currentLocationFetcher = fetchCurrentDeviceLocation;
+    MediaProviderRegistry.instance.registerMusicProvider(const AudiusMusicProvider());
+    // Optional free KLIPY key supplied at build time (`--dart-define=KLIPY_API_KEY=...`).
+    const klipyKey = String.fromEnvironment('KLIPY_API_KEY');
+    if (klipyKey.isNotEmpty) {
+      MediaProviderRegistry.instance.registerGifProvider(const KlipyGifProvider(apiKey: klipyKey));
+      MediaProviderRegistry.instance.registerStickerProvider(const KlipyStickerProvider(apiKey: klipyKey));
+    } else {
+      // Keyless fluent-emoji SVG sticker pack works out of the box.
+      MediaProviderRegistry.instance.registerStickerProvider(const IconifyStickerProvider());
+    }
+
+    // 2. Register Example Addons
+    AddonManager.instance.register(ConfettiAddon(), autoEnable: true);
+    AddonManager.instance.register(AIMagicAddon(), autoEnable: true);
+    AddonManager.instance.initializeAll(
+      editorController: _controller,
+      cameraController: _cameraController,
+    );
+
+    _ensurePermissions();
+  }
+
+  Future<void> _ensurePermissions() async {
+    final camMic = await PlatformPermissionService.instance.requestCameraAndMic();
+    final media = await PlatformPermissionService.instance.requestMediaAccess();
+    final location = await PlatformPermissionService.instance.requestLocation();
+    if (!mounted) return;
+    setState(() {
+      _permStatuses = {
+        ...camMic,
+        StoryPermission.photos: media,
+        StoryPermission.location: location,
+      };
+    });
+  }
+
+  @override
+  void dispose() {
+    _cameraController.dispose();
+    _controller.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final statuses = _permStatuses;
+    if (statuses == null) {
+      return const StoryLoadingView(statusLabel: 'CHECKING PERMISSIONS…');
+    }
+
+    final camGranted = statuses[StoryPermission.camera] == StoryPermissionStatus.granted;
+    final micGranted = statuses[StoryPermission.microphone] == StoryPermissionStatus.granted;
+    if ((!camGranted || !micGranted) && !_bypassPermissions) {
+      return StoryPermissionsView(
+        statuses: statuses,
+        onOpenSettings: () async {
+          await PlatformPermissionService.instance.openSystemSettings();
+          await _ensurePermissions();
+        },
+        onContinueGalleryOnly: () {
+          setState(() {
+            _cameraFirst = false;
+            _bypassPermissions = true;
+          });
+        },
+      );
+    }
+
     return StoryEditor(
-      onTapText: () {
-        _controller.addLayer(TextLayer(id: '1', text: 'Hello'));
-      },
-      onTapStickers: () {
-        _controller.addLayer(
-          StickerLayer(
-            id: '2',
-            url:
-                'https://i.giphy.com/media/v1.Y2lkPTc5MGI3NjExM3ZtMnU1cnRxOHMxaDFmd243MHhpb3BqMnloam1wNjRsZmg5c21qMyZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9cw/l0Exhc7S4E5Z6Hj4k/giphy.gif',
-          ),
-        );
-      },
       controller: _controller,
+      cameraController: _cameraController,
+      galleryService: _galleryService,
+      cameraFirst: _cameraFirst, // Opens real hardware camera immediately!
     );
   }
 }

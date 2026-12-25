@@ -36,6 +36,11 @@ abstract class EditorPlugin {
 
   Widget buildLayer(BuildContext context, EditorLayer layer);
 
+  /// Optional widget UI preview shown inside the Widgets sheet when
+  /// [StoryEditorConfig.widgetDisplayStyle] is [WidgetDisplayStyle.preview].
+  /// Defaults to `null`, which falls back to `buildLayer(context, createLayer())`.
+  Widget? buildPreview(BuildContext context) => null;
+
   Map<String, dynamic> toJson(EditorLayer layer);
 
   EditorLayer fromJson(Map<String, dynamic> json);

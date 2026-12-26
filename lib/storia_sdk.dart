@@ -37,16 +37,9 @@ export 'src/features/reaction/reaction_layer.dart';
 export 'src/features/reaction/reaction_plugin.dart';
 export 'src/widgets/story_sticker_surface.dart';
 
-// Camera System
-export 'src/camera/camera_service.dart';
-export 'src/camera/simulated_camera_service.dart';
-export 'src/camera/camera_controller.dart';
-export 'src/ui/camera/snapchat_camera_view.dart';
-
-// Media & Permissions
+// Media
 export 'src/media/media_asset.dart';
 export 'src/media/gallery_service.dart';
-export 'src/permissions/permission_service.dart';
 
 // Events
 export 'src/events/event_bus.dart';
@@ -101,6 +94,7 @@ export 'src/ui/stories/emoji_burst_overlay.dart';
 export 'src/ui/stories/interactive_story_layer.dart';
 export 'src/ui/stories/owner_insights_sheet.dart';
 export 'src/ui/stories/stories_home_screen.dart';
+export 'src/ui/stories/story_owner_view.dart';
 export 'src/ui/stories/story_viewer_screen.dart';
 export 'src/timeline/timeline_engine.dart';
 export 'src/ui/timeline/video_timeline_screen.dart';

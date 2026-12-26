@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../core/controllers/story_editor_controller.dart';
 import '../core/models/editor_layer.dart';
 import '../core/models/media_source.dart';
-import '../camera/camera_controller.dart';
 import '../elements/element_registry.dart';
 import '../events/event_bus.dart';
 import '../history/editor_command.dart';
@@ -12,7 +11,6 @@ import '../media/media_asset.dart';
 enum AddonPermission {
   editorRead,
   editorWrite,
-  cameraControl,
   mediaAccess,
   uiRegister,
   networkAccess,
@@ -39,7 +37,6 @@ abstract class StoryEditorAddon {
 /// Context provided to an addon upon initialization.
 class AddonContext {
   final EditorAPI editor;
-  final CameraAPI camera;
   final MediaAPI media;
   final ElementsAPI elements;
   final HistoryAPI history;
@@ -49,7 +46,6 @@ class AddonContext {
 
   AddonContext({
     required this.editor,
-    required this.camera,
     required this.media,
     required this.elements,
     required this.history,
@@ -134,45 +130,6 @@ class EditorAPI {
   void setBackground(MediaSource source) {
     _requirePermission(_granted, AddonPermission.editorWrite, 'setBackground');
     _controller.setBackground(source);
-  }
-}
-
-/// Camera API exposed to addons.
-class CameraAPI {
-  final CameraController? _cameraController;
-  final Set<AddonPermission>? _granted;
-
-  CameraAPI(this._cameraController, {Set<AddonPermission>? grantedPermissions})
-      : _granted = grantedPermissions;
-
-  Future<MediaAsset?> takePhoto() async {
-    _requirePermission(_granted, AddonPermission.cameraControl, 'takePhoto');
-    return _cameraController?.takePhoto();
-  }
-
-  Future<void> startRecording() async {
-    _requirePermission(_granted, AddonPermission.cameraControl, 'startRecording');
-    return _cameraController?.startRecording();
-  }
-
-  Future<MediaAsset?> stopRecording() async {
-    _requirePermission(_granted, AddonPermission.cameraControl, 'stopRecording');
-    return _cameraController?.stopRecording();
-  }
-
-  Future<void> flipCamera() async {
-    _requirePermission(_granted, AddonPermission.cameraControl, 'flipCamera');
-    return _cameraController?.flipCamera();
-  }
-
-  Future<void> toggleFlash() async {
-    _requirePermission(_granted, AddonPermission.cameraControl, 'toggleFlash');
-    return _cameraController?.toggleFlash();
-  }
-
-  Future<void> setZoom(double zoom) async {
-    _requirePermission(_granted, AddonPermission.cameraControl, 'setZoom');
-    return _cameraController?.setZoom(zoom);
   }
 }
 

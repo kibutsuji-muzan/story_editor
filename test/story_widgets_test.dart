@@ -195,19 +195,18 @@ void main() {
 
   test('ImagePlugin.resolvePreviewSources uses device photos when granted and web fallback when denied', () async {
     final prevGallery = ImagePlugin.galleryService;
-    final prevPerms = ImagePlugin.permissionService;
+    final prevHasAccess = ImagePlugin.hasMediaAccess;
     final tempDir = await Directory.systemTemp.createTemp('story_img_preview_');
     final f1 = File('${tempDir.path}/a.jpg')..writeAsBytesSync([0]);
     final f2 = File('${tempDir.path}/b.jpg')..writeAsBytesSync([1]);
     addTearDown(() async {
       ImagePlugin.galleryService = prevGallery;
-      ImagePlugin.permissionService = prevPerms;
+      ImagePlugin.hasMediaAccess = prevHasAccess;
       if (tempDir.existsSync()) await tempDir.delete(recursive: true);
     });
 
-    final perms = DefaultPermissionService()
-      ..setMockStatus(StoryPermission.photos, StoryPermissionStatus.granted);
-    ImagePlugin.permissionService = perms;
+    bool allowed = true;
+    ImagePlugin.hasMediaAccess = () async => allowed;
     ImagePlugin.galleryService = _FakeGallery([
       MediaAsset(id: '1', type: MediaAssetType.image, source: MediaAssetSource.gallery, url: f1.path, thumbnail: f1.path),
       MediaAsset(id: '2', type: MediaAssetType.image, source: MediaAssetSource.gallery, url: f2.path, thumbnail: f2.path),
@@ -216,7 +215,7 @@ void main() {
     final deviceSources = await ImagePlugin.resolvePreviewSources(random: math.Random(1));
     expect(deviceSources, [f1.path, f2.path]);
 
-    perms.setMockStatus(StoryPermission.photos, StoryPermissionStatus.denied);
+    allowed = false;
     final webSources = await ImagePlugin.resolvePreviewSources(random: math.Random(2));
     expect(webSources.length, 2);
     expect(webSources[0], startsWith('https://'));

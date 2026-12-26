@@ -1,13 +1,17 @@
 import 'package:geolocator/geolocator.dart';
-import 'package:storia_sdk/storia_sdk.dart';
 
-/// Fetches device GPS coordinates using `geolocator` after requesting location permission.
+/// Fetches device GPS coordinates using `geolocator` (permissions live in host app).
 Future<({String label, double latitude, double longitude})?> fetchCurrentDeviceLocation() async {
   final enabled = await Geolocator.isLocationServiceEnabled();
   if (!enabled) return null;
 
-  final perm = await PlatformPermissionService.instance.requestLocation();
-  if (perm != StoryPermissionStatus.granted) return null;
+  var perm = await Geolocator.checkPermission();
+  if (perm == LocationPermission.denied) {
+    perm = await Geolocator.requestPermission();
+  }
+  if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
+    return null;
+  }
 
   final pos = await Geolocator.getCurrentPosition(
     locationSettings: const LocationSettings(

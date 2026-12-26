@@ -83,26 +83,6 @@ class HistoryChangedEvent extends EditorEvent {
   });
 }
 
-/// Emitted when camera starts or stops.
-class CameraStateChangedEvent extends EditorEvent {
-  final bool isRecording;
-  final bool isFrontCamera;
-  CameraStateChangedEvent({
-    required this.isRecording,
-    required this.isFrontCamera,
-  });
-}
-
-/// Emitted when camera captures a photo or video.
-class CameraCapturedEvent extends EditorEvent {
-  final String mediaPath;
-  final String mediaType;
-  CameraCapturedEvent({
-    required this.mediaPath,
-    required this.mediaType,
-  });
-}
-
 /// Emitted when export starts or finishes.
 class ExportEvent extends EditorEvent {
   final String status; // 'started', 'progress', 'completed', 'failed'

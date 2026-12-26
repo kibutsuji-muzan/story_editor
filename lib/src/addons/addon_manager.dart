@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'addon_api.dart';
 import '../core/controllers/story_editor_controller.dart';
-import '../camera/camera_controller.dart';
 import '../events/event_bus.dart';
 import '../ui/slots/ui_slot_system.dart';
 
@@ -47,7 +46,6 @@ class AddonManager extends ChangeNotifier {
   void enable(
     String id, {
     required StoryEditorController editorController,
-    CameraController? cameraController,
     void Function(Widget widget)? onShowBottomSheet,
     void Function(String message)? onShowToast,
   }) {
@@ -58,7 +56,6 @@ class AddonManager extends ChangeNotifier {
       final granted = addon.requestedPermissions.toSet();
       final context = AddonContext(
         editor: EditorAPI(editorController, grantedPermissions: granted),
-        camera: CameraAPI(cameraController, grantedPermissions: granted),
         media: MediaAPI(),
         elements: ElementsAPI(),
         history: HistoryAPI(editorController),
@@ -106,14 +103,12 @@ class AddonManager extends ChangeNotifier {
   /// Initialize all registered addons (including `autoEnable: true` addons not yet initialized).
   void initializeAll({
     required StoryEditorController editorController,
-    CameraController? cameraController,
   }) {
     for (final id in List<String>.from(_addons.keys)) {
       if (!_initializedAddonIds.contains(id)) {
         enable(
           id,
           editorController: editorController,
-          cameraController: cameraController,
         );
       }
     }

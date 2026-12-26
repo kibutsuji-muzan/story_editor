@@ -11,8 +11,9 @@ class ImagePlugin extends EditorPlugin {
   /// Optional host-supplied gallery service (e.g. backed by `image_picker`).
   static GalleryService? galleryService;
 
-  /// Optional permission service override for checking photo access.
-  static PermissionService? permissionService;
+  /// Optional host-supplied callback returning whether the user has already
+  /// granted photo/media library access. Permissions are owned by the host app.
+  static Future<bool> Function()? hasMediaAccess;
 
   /// Curated fallback web images shown stacked when media access is denied or
   /// fewer than 2 device photos are available.
@@ -33,8 +34,7 @@ class ImagePlugin extends EditorPlugin {
     final sources = <String>[];
     bool granted = false;
     try {
-      final perms = permissionService ?? PlatformPermissionService.instance;
-      granted = await perms.hasPermission(StoryPermission.photos);
+      granted = await (hasMediaAccess?.call() ?? Future.value(false));
     } catch (_) {
       granted = false;
     }

@@ -2,16 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../addons/addon_manager.dart';
-import '../camera/camera_controller.dart';
 import '../core/controllers/story_editor_controller.dart';
 import '../core/models/config.dart';
 import '../core/models/editor_extensions.dart';
-import '../media/gallery_service.dart';
-import '../media/media_asset.dart';
 import '../media/media_providers.dart';
 import '../plugins/plugin_registry.dart';
 import '../themes/story_design_tokens.dart';
-import '../ui/camera/snapchat_camera_view.dart';
 import '../ui/export/export_settings_sheet.dart';
 import '../ui/preview/story_preview_screen.dart';
 import '../ui/sheets/addons_sheet.dart';
@@ -30,9 +26,6 @@ class StoryEditor extends StatefulWidget {
   final StoryEditorController controller;
   final StoryEditorConfig? config;
   final PluginRegistry? pluginRegistry;
-  final CameraController? cameraController;
-  final GalleryService? galleryService;
-  final bool cameraFirst;
   final VoidCallback? onTapText;
   final VoidCallback? onTapStickers;
   @Deprecated('Unused; supply via plugins or StoryEditorBuilders.')
@@ -55,9 +48,6 @@ class StoryEditor extends StatefulWidget {
     required this.controller,
     this.config,
     this.pluginRegistry,
-    this.cameraController,
-    this.galleryService,
-    this.cameraFirst = false,
     this.onTapText,
     this.onTapStickers,
     this.onTapMusic,
@@ -77,17 +67,12 @@ class StoryEditor extends StatefulWidget {
 }
 
 class _StoryEditorState extends State<StoryEditor> {
-  late bool _isCameraMode;
-  late final CameraController _cameraController;
   bool _railExpanded = false;
 
   @override
   void initState() {
     super.initState();
     _applyConfig(widget.config);
-    _isCameraMode =
-        widget.cameraFirst && widget.controller.state.background == null;
-    _cameraController = widget.cameraController ?? CameraController();
   }
 
   @override
@@ -106,11 +91,6 @@ class _StoryEditorState extends State<StoryEditor> {
     if (keys != null) {
       MediaProviderRegistry.instance.configureApiKeys(keys);
     }
-  }
-
-  void _onMediaCaptured(MediaAsset asset) {
-    widget.controller.setBackground(asset.toMediaSource());
-    setState(() => _isCameraMode = false);
   }
 
   void _openQuickText(BuildContext context, PluginRegistry activeRegistry) {
@@ -235,34 +215,14 @@ class _StoryEditorState extends State<StoryEditor> {
     return StoryEditorConfigScope(
       config: config,
       child: DefaultTextStyle.merge(
-      style: TextStyle(
-        fontFamily: StoryDesignTokens.resolvedFontFamily,
-        package: StoryDesignTokens.resolvedFontPackage,
-      ),
-      child: AnimatedSwitcher(
-      duration: StoryDesignTokens.motionEmphasis,
-      switchInCurve: StoryDesignTokens.curveStandard,
-      switchOutCurve: StoryDesignTokens.curveStandard,
-      transitionBuilder: (child, anim) => FadeTransition(
-        opacity: anim,
-        child: ScaleTransition(
-          scale: Tween<double>(begin: 0.985, end: 1.0).animate(anim),
-          child: child,
+        style: TextStyle(
+          fontFamily: StoryDesignTokens.resolvedFontFamily,
+          package: StoryDesignTokens.resolvedFontPackage,
         ),
-      ),
-      child: _isCameraMode
-          ? SnapchatCameraView(
-              key: const ValueKey('camera_mode'),
-              controller: _cameraController,
-              onMediaCaptured: _onMediaCaptured,
-              galleryService: widget.galleryService,
-              onLensSelected: widget.controller.setFilter,
-              onClose: widget.onTapClose,
-            )
-          : StoryEditorScope(
-              key: const ValueKey('editor_mode'),
-              notifier: widget.controller,
-              child: Scaffold(
+        child: StoryEditorScope(
+          key: const ValueKey('editor_mode'),
+          notifier: widget.controller,
+          child: Scaffold(
                 backgroundColor: StoryDesignTokens.voidBlack,
                 body: ListenableBuilder(
                   listenable: Listenable.merge([
@@ -439,9 +399,7 @@ class _StoryEditorState extends State<StoryEditor> {
                                       pluginRegistry: activeRegistry,
                                       onTapText: () => _openQuickText(context, activeRegistry),
                                       onTapClose: () {
-                                        if (widget.cameraFirst) {
-                                          setState(() => _isCameraMode = true);
-                                        } else if (widget.onTapClose != null) {
+                                        if (widget.onTapClose != null) {
                                           widget.onTapClose!();
                                         } else {
                                           Navigator.of(context).maybePop();
@@ -526,7 +484,6 @@ class _StoryEditorState extends State<StoryEditor> {
                 ),
               ),
             ),
-      ),
       ),
     );
   }

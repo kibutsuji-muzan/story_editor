@@ -388,18 +388,6 @@ void main() {
         MaterialApp(home: StoryErrorView(message: 'Disk full', onRetry: () {})),
       );
       expect(find.text('Disk full'), findsOneWidget);
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: StoryPermissionsView(
-            statuses: const {StoryPermission.camera: StoryPermissionStatus.granted},
-            onOpenSettings: () {},
-            onContinueGalleryOnly: () {},
-          ),
-        ),
-      );
-      expect(find.text('ALLOWED'), findsOneWidget);
-      expect(find.text('Location'), findsOneWidget);
     });
 
     testWidgets('StickerLayerWidget renders emoji stickers as Text', (tester) async {
@@ -443,14 +431,6 @@ void main() {
       expect(decoded.label, 'Bengaluru');
       expect(decoded.latitude, 12.9716);
       expect(decoded.style, LocationPillStyle.amber);
-    });
-
-    test('SimulatedCameraService supports 0.5x zoom', () async {
-      final cam = SimulatedCameraService();
-      addTearDown(cam.dispose);
-      await cam.initialize();
-      await cam.setZoom(0.5);
-      expect(cam.currentState.zoomLevel, 0.5);
     });
 
     testWidgets('Tapping element directly brings it to top with no selection border; tapping outside does not', (tester) async {

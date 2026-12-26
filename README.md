@@ -4,33 +4,61 @@
 
 # Storia SDK
 
-Composable story capture, editing, timeline, and interactive playback for Flutter.
+Composable story editor, timeline, interactive viewer, and owner insights for Flutter.
 
-No bundled backend, no hardcoded API keys, and every surface can be replaced or extended from your app.
+No camera lock-in, no permission plugin bloat, no hardcoded backend, and no bundled API keys.
 
 </div>
 
-## Demo
+## Live two-device demo
+
+Recorded directly on two physical Android devices talking over a tiny local USB relay (`example/`): **Phone (Owner)** posts a live story with a Poll, Emoji Slider, and Reaction; **Tablet (Viewer)** receives it, votes, drags the slider, and taps the reaction; **Phone (Owner)** receives the view count, reactions, and widget responses live.
 
 <p align="center">
-  <img src=".github/assets/demo.gif" alt="Live recording on Android: voting on a Poll, switching to Owner mode, and opening Activity Insights" width="290" />
+  <img src=".github/assets/dual_demo.gif" alt="Side-by-side live demo: Phone posts a story as Owner while Tablet votes and reacts as Viewer" width="560" />
 </p>
 
 <p align="center">
-  <a href=".github/assets/demo.mp4">Watch MP4 (95 KB)</a> ·
-  <a href=".github/assets/screen_editor.png">Editor</a> ·
-  <a href=".github/assets/screen_widgets.png">Widgets</a> ·
-  <a href=".github/assets/screen_timeline.png">Timeline</a> ·
-  <a href=".github/assets/screen_story_view.png">Story View</a>
+  <a href=".github/assets/dual_owner_viewer.mp4">Side-by-side MP4 (312 KB)</a> ·
+  <a href=".github/assets/owner_demo.mp4">Owner phone MP4 (91 KB)</a> ·
+  <a href=".github/assets/viewer_demo.mp4">Viewer tablet MP4 (67 KB)</a> ·
+  <a href=".github/assets/demo.mp4">Single-device Poll & Insights MP4 (95 KB)</a>
 </p>
 
 ![Editing, widgets, poll composer, and addons screens](.github/assets/showcase_editor.png)
 
 ![Timeline editor, interactive viewer, owner mode, and activity insights screens](.github/assets/showcase_flow.png)
 
+## How it works (for newcomers)
+
+Think of `storia_sdk` as **three separate LEGO pieces** you plug into your own app routes:
+
+```mermaid
+flowchart LR
+  Host["Your App<br/>(Camera, Permissions, Backend)"]
+  Ed["editor.dart<br/>StoryEditor"]
+  Vw["viewer.dart<br/>StoryViewerScreen"]
+  Ow["owner.dart<br/>StoryOwnerView"]
+
+  Host -->|"Photo / video / gradient"| Ed
+  Ed -->|"Serialized layers JSON / PNG"| Host
+  Host -->|"StoryFeedItem"| Vw
+  Vw -->|"Views, votes, replies"| Host
+  Host -->|"StoryOwnerInsights"| Ow
+```
+
+| Entry point | Main widget(s) | What it does |
+| --- | --- | --- |
+| `package:storia_sdk/editor.dart` | `StoryEditor`, `StoryCanvas`, `VideoTimelineScreen`, `CompositedStoryExporter` | Lets users create and edit stories (text, draw, stickers, widgets, filters, timeline). |
+| `package:storia_sdk/viewer.dart` | `StoryViewerScreen`, `StoriesHomeScreen`, `InteractiveStoryLayer`, `StoryPreviewScreen` | Plays stories to viewers with interactive polls, questions, sliders, reactions, and replies. |
+| `package:storia_sdk/owner.dart` | `StoryOwnerView`, `StoryOwnerDock`, `StoryOwnerInsightsSheet` | Shows the story author who viewed it, reactions, replies, and widget response bars. |
+| `package:storia_sdk/storia_sdk.dart` | All of the above | Single barrel import when you want everything in one line. |
+
+**Why camera and permissions are NOT included:** `storia_sdk` deliberately excludes camera plugins and `permission_handler` so it never conflicts with your app's camera, gallery picker, or OS permission prompts. Capture or pick media in your app and pass it to `controller.setBackground(...)`.
+
 ## Install
 
-Add the package from Git in your `pubspec.yaml` (`publish_to: none` while in `0.0.1`):
+Add `storia_sdk` from Git in your `pubspec.yaml` (`publish_to: none` while in `0.0.1`):
 
 ```yaml
 dependencies:
@@ -40,165 +68,97 @@ dependencies:
       ref: main
 ```
 
-Then fetch dependencies:
-
 ```bash
 flutter pub get
 ```
 
-> [!NOTE]
-> The core SDK avoids heavy native camera, gallery, GPS, and FFmpeg dependencies. Wire your own implementations using the interfaces in `example/lib/services/` as a reference.
-
 ## Quickstart
+
+Map the three pieces directly to routes in your app:
 
 ```dart
 import 'package:flutter/material.dart';
-import 'package:storia_sdk/storia_sdk.dart';
+import 'package:storia_sdk/editor.dart' as editor;
+import 'package:storia_sdk/owner.dart' as owner;
+import 'package:storia_sdk/viewer.dart' as viewer;
 
-class EditorPage extends StatefulWidget {
-  const EditorPage({super.key});
+// 1. Open the Editor (seed a background from your camera or gallery)
+final controller = editor.StoryEditorController()
+  ..setBackground(
+    const editor.NetworkMediaSource(
+      'gradient://FF111827,FF1D4ED8,FF0B0F1A',
+      type: editor.MediaType.image,
+    ),
+  );
 
-  @override
-  State<EditorPage> createState() => _EditorPageState();
-}
+// 2. Editor screen
+editor.StoryEditor(
+  controller: controller,
+  onTapSend: () {
+    final registry = editor.PluginRegistry.builtIn();
+    final jsonLayers = controller.layers.map(registry.toJson).toList();
+    // Save jsonLayers + media URL to your backend
+  },
+  config: const editor.StoryEditorConfig(
+    mediaApiKeys: editor.MediaApiKeys(
+      klipyApiKey: String.fromEnvironment('KLIPY_API_KEY'),
+      giphyApiKey: String.fromEnvironment('GIPHY_API_KEY'),
+    ),
+  ),
+);
 
-class _EditorPageState extends State<EditorPage> {
-  final _controller = StoryEditorController();
-  late final _registry = PluginRegistry.builtIn();
+// 3. Viewer screen (for followers / other devices)
+viewer.StoryViewerScreen(
+  story: fetchedStory,
+  onWidgetInteraction: (event) => sendToBackend(event),
+  onReaction: () => sendReaction(),
+  onReply: (message) => sendReply(message),
+);
 
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      theme: ThemeData.dark().copyWith(
-        extensions: const [
-          StoryThemeData(primaryAccent: Color(0xFF0A84FF)),
-        ],
-      ),
-      home: StoryEditor(
-        controller: _controller,
-        pluginRegistry: _registry,
-        config: StoryEditorConfig(
-          mediaApiKeys: MediaApiKeys(
-            klipyApiKey: const String.fromEnvironment('KLIPY_API_KEY'),
-            giphyApiKey: const String.fromEnvironment('GIPHY_API_KEY'),
-          ),
-          exporter: CompositedStoryExporter(
-            videoEncoder: (plan, onProgress) async {
-              // Hand plan.planPath and plan.projectJsonPath to FFmpeg or a native encoder.
-              return StoryExportResult.ok(outputPath: plan.planPath);
-            },
-          ),
-        ),
-      ),
-    );
-  }
-}
+// 4. Owner view (for the user who posted the story)
+owner.StoryOwnerView(
+  story: myPostedStory,
+  insights: aggregatedInsights,
+  onAddMore: () => openEditor(),
+  onDeleteSegment: () => deleteFromBackend(),
+);
 ```
+
+## What data your app handles
+
+Because `storia_sdk` never locks you into a server, your app owns these 6 small data flows (full JSON examples are in [docs/DATA_CONTRACTS.md](docs/DATA_CONTRACTS.md)):
+
+1. **Publish story:** Save story metadata, media URL (or gradient), `filterId`/`effectId`, and `layers[]` serialized via `PluginRegistry.toJson`.
+2. **Load feed:** Convert saved rows into `StoryFeedItem` / `StorySegmentItem` and restore `layers` via `PluginRegistry.fromJson`.
+3. **Track views:** Record `(storyId, viewerId, viewedAt)` when a viewer opens a segment; pass `isSeen` back to the feed.
+4. **Interactive events:** Handle `onWidgetInteraction(StoryWidgetInteraction)` for `polls`, `question`, `emoji_slider`, `reaction`, `countdown`, plus `onLinkTap`, `onLocationTap`, and custom plugins.
+5. **Reactions & replies:** Save heart reactions (`onReaction`) and DM replies (`onReply`).
+6. **Owner insights:** Pass `StoryOwnerInsights(viewCount, reactionCount, replyCount, viewers, widgetResponses)` into `StoryOwnerView`.
+
+> [!NOTE]
+> The `example/` app includes a tiny local USB relay client (`example/lib/services/relay_client.dart`) only to demonstrate two physical devices talking over `adb reverse tcp:8787 tcp:8787`. Replace it with Firebase, Supabase, REST, or WebSockets in a real app.
+
+## Deep-dive documentation
+
+- **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** — Plain-English map of every folder, how layers serialize, and why camera/permissions stay outside the SDK.
+- **[docs/DATA_CONTRACTS.md](docs/DATA_CONTRACTS.md)** — Exact JSON payloads captured from our live two-device run for every endpoint and interactive widget.
+- **[docs/PLUGINS_AND_CUSTOMIZATION.md](docs/PLUGINS_AND_CUSTOMIZATION.md)** — Step-by-step guide to building custom plugins, theming with `StoryThemeData`, replacing UI via `StoryEditorBuilders`, passing `MediaApiKeys`, using `AddonManager` and `ToolRegistry`, and plugging in an FFmpeg `videoEncoder`.
 
 ## What you can do
 
 - **Editor canvas:** Text with fonts, colors, backgrounds, and hero transitions; drawing; stickers and GIFs; swipeable filters and effects; safe zones; undo/redo; layers manager; drag-to-trash deletion.
-- **Interactive widgets:** Poll (2 to 6 options with live percentages and one-shot vote lock), Question, Emoji Slider, Countdown, Link, Location, Date/Time, Photo stack, and Reaction (repeatable emoji burst).
+- **Interactive widgets:** Poll (2 to 6 options with live `%` bars and one-shot vote lock), Question, Emoji Slider, Countdown, Link, Location, Date/Time, Photo stack, and Reaction (repeatable emoji burst).
 - **Timeline editor:** Gap-free video spine, non-overlapping element rows that collapse to thin lines when unselected, trim, split, reorder, speed, zoom, and Poll insertion.
-- **Story View:** Viewer mode with interactive widgets and Owner mode with an Activity Insights sheet (views, reactions, replies, responses).
-- **Plugin system:** Register multiple `LayerType.custom` plugins without collisions via string-keyed lookup in `PluginRegistry`. Supply interactive Story View UI, settings sheets inside `LayersManagerSheet`, timeline labels, and JSON serialization.
-- **Addons and tools:** `AddonManager` enforces declared `editorRead`, `editorWrite`, `cameraControl`, and `uiRegister` permissions at runtime and isolates thrown errors. Registered `EditorTool` items appear in the Widgets sheet automatically, and `AddonsSheet` appears in the expanded rail when at least one addon is registered.
-- **Scoped configuration:** `StoryEditorConfigScope` isolates sibling editors. `StoryThemeData` overrides accents, surfaces, radii, and blur through Flutter `ThemeExtension`. `StoryEditorBuilders` overrides the rail, bottom action, widgets sheet, layer wrapper, timeline, export sheet, owner insights, loading view, and error view.
+- **Extensible plugins:** Multiple `LayerType.custom` plugins coexist without collisions via string-keyed lookup in `PluginRegistry`, each with its own canvas UI, interactive Story View UI, settings sheet, timeline label, and JSON serialization.
+- **Custom themes & chrome:** `StoryThemeData` (`ThemeExtension`), `StoryEditorBuilders` (9 override slots), and `StoryEditorConfigScope` (for running sibling editors independently).
+- **Addons & tools:** `AddonManager` isolates thrown errors and enforces declared permissions (`editorRead`, `editorWrite`, `uiRegister`) at runtime. Registered `EditorTool` items appear inside the Widgets sheet automatically.
 - **Export:** `CompositedStoryExporter` writes composited PNG snapshots via `RepaintBoundary`, editable `.story.json` project files, and `.composition.json` plans for video encoders.
 
-## Custom plugins
+## Honest notes
 
-Extend `EditorPlugin` with `InteractiveStoryPluginMixin` and `PluginMetadataMixin` to add a new widget across the canvas, Story View, layers sheet, timeline, and JSON export without touching package source:
-
-```dart
-import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:storia_sdk/storia_sdk.dart';
-
-class BadgePlugin extends EditorPlugin
-    with InteractiveStoryPluginMixin, PluginMetadataMixin {
-  const BadgePlugin()
-      : super(id: 'badge', name: 'Badge', icon: LucideIcons.badgeCheck);
-
-  @override
-  String get layerTypeKey => 'custom_badge';
-
-  @override
-  Set<LayerType> get supportedLayerTypes => const {LayerType.custom};
-
-  @override
-  Set<String> get supportedWidgetTypes => const {'custom_badge'};
-
-  @override
-  EditorLayer createLayer() => CustomStoryLayer(
-        id: LayerUtils.generateUniqueId('badge'),
-        customType: 'custom_badge',
-        element: const StoryElement(id: 'badge', type: 'custom_badge'),
-      );
-
-  @override
-  String timelineLabel(EditorLayer layer) => 'Badge';
-
-  @override
-  Widget buildLayer(BuildContext context, EditorLayer layer) =>
-      const Text('Badge');
-
-  @override
-  Widget? buildInteractiveLayer(
-    BuildContext context,
-    EditorLayer layer,
-    StoryInteractionContext interaction,
-  ) {
-    return ElevatedButton(
-      onPressed: () {
-        interaction.emit(layer.id, 'custom_badge', {'tapped': true});
-        interaction.burstEmoji('✨');
-      },
-      child: const Text('Tap badge'),
-    );
-  }
-
-  @override
-  Widget? buildSettingsSheet(BuildContext context, EditorLayer layer) =>
-      const SizedBox(height: 120, child: Center(child: Text('Badge settings')));
-
-  @override
-  Map<String, dynamic> toJson(EditorLayer layer) => layer.toJson();
-
-  @override
-  EditorLayer fromJson(Map<String, dynamic> json) =>
-      CustomStoryLayer.fromJson(json);
-}
-```
-
-Register it in a scoped `PluginRegistry`:
-
-```dart
-final registry = PluginRegistry.builtIn()..register(const BadgePlugin());
-```
-
-## Configuration
-
-| Field | Purpose |
-| --- | --- |
-| `mediaApiKeys` | Pass your own `klipyApiKey`, `giphyApiKey`, base URL proxies, or `customKeys` map. |
-| `widgetDisplayStyle` | `WidgetDisplayStyle.preview` (live previews) or `WidgetDisplayStyle.labelWithIcon` (compact pills). |
-| `builders` | Override `railBuilder`, `bottomActionBuilder`, `widgetsSheetBuilder`, `timelineBuilder`, `exportSheetBuilder`, `ownerInsightsBuilder`, `layerWrapperBuilder`, `loadingBuilder`, or `errorBuilder`. |
-| `exporter` | Plug in `CompositedStoryExporter` or your own `StoryExporter`. |
-| `StoryThemeData` | Register in `ThemeData.extensions` to override accent, surface, sheet, ink, radius, and blur tokens. |
-
-## Notes
-
-- **API keys:** No KLIPY or GIPHY keys ship in the package. Pass them via `MediaApiKeys` or `--dart-define=KLIPY_API_KEY=...`. When no KLIPY key is set and `enableKeylessStickerFallback` is `true`, `IconifyStickerProvider` handles keyless sticker search.
-- **Native integrations:** The SDK includes `CameraService`, `GalleryService`, `PermissionService`, and `LocationPlugin.currentLocationFetcher` contracts plus `SimulatedCameraService`. Working device adapters live in `example/lib/services/`.
-- **Video export:** `CompositedStoryExporter` handles composited PNG and editable `.story.json` locally. MP4 and MOV encoding with burned-in layers requires a host `videoEncoder` callback (for example, FFmpeg or a platform encoder); otherwise it writes `.composition.json` and returns a failure naming that path.
-- **Test suite:** Run `flutter analyze --no-fatal-infos lib/ test/plugin_extensibility_test.dart`, `flutter test`, and `(cd example && flutter analyze && flutter test)`.
+- **API keys:** No KLIPY or GIPHY keys ship in the package. Pass them via `MediaApiKeys` or `--dart-define=KLIPY_API_KEY=...`. When no KLIPY key is set, keyless Iconify SVG stickers work out of the box.
+- **Video export:** `CompositedStoryExporter` handles composited PNG and editable `.story.json` locally. MP4/MOV encoding with burned-in layers requires a host `videoEncoder` callback (such as FFmpeg or a native encoder); otherwise it saves `.composition.json` and returns a failure naming that path.
+- **Test commands:** Run `flutter analyze --no-fatal-infos lib/ test/`, `flutter test`, and `(cd example && flutter analyze && flutter test)`.
 
 ## License
 

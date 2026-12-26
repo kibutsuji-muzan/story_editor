@@ -12,9 +12,7 @@ class ImagePickerGalleryService implements GalleryService {
   @override
   Future<List<MediaAsset>> getRecentMedia({int limit = 50}) async {
     try {
-      final granted = await PlatformPermissionService.instance
-          .hasPermission(StoryPermission.photos);
-      if (granted && Platform.isAndroid) {
+      if (Platform.isAndroid) {
         final dirs = [
           Directory('/storage/emulated/0/DCIM/Camera'),
           Directory('/storage/emulated/0/DCIM'),
